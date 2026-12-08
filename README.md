@@ -2,7 +2,7 @@
 
 ## plan
 
-`plan` researches a software project and creates a reviewable `docs/` folder with a PRD, architecture, decisions, sources, and other specifications the project needs. Invoke it again with feedback to revise the existing documentation.
+`plan` uses your prompts and product instructions as the primary brief, researches the project, and creates a reviewable `docs/` folder with a PRD, architecture, decisions, sources, and other specifications the project needs. An existing README or project is not required. Invoke it again with feedback to revise the existing documentation.
 
 The [`plan/`](plan/) folder follows the [Agent Skills format](https://agentskills.io/specification). File access is needed to write project documents; current internet research needs a browsing tool or network access in the host environment. The skill reports unavailable capabilities and follows the user's instructions and the host's permissions.
 

@@ -2,6 +2,8 @@
 
 Use this for a new specification and for materially new claims in a revision. Exhaustive means covering the project's consequential questions with evidence and documenting gaps, not collecting pages indiscriminately.
 
+Start with research instructions in the user's prompts. Inspect specifically named files, README sets, blogs, URLs, and topics as requested; include their relevant evidence in the project documents. Follow any explicit user limits on browsing and note sources that could not be accessed.
+
 ## Coverage map
 
 Create a short internal research map from the brief before searching. Include, where applicable:

@@ -1,6 +1,6 @@
 # Documentation design and quality guide
 
-Start with the user's requested deliverables and any established project conventions. Use one source of truth for each topic, linked from `docs/README.md` or an existing documentation index. For new projects, include `prd.md`, `architecture.md`, `decisions.md`, `research.md`, and `open-questions.md`; add focused documents only when a topic is substantial enough to benefit from separation. If an existing equivalent already exists, update it in place and link it instead of creating a competing copy.
+Start with the user's prompts, requested deliverables, and any applicable project conventions. The prompts can be the complete product brief: a pre-existing README or architecture document is not needed. Use one source of truth for each topic, linked from `docs/README.md` or an existing documentation index. For new projects, include `prd.md`, `architecture.md`, `decisions.md`, `research.md`, and `open-questions.md`; add focused documents only when a topic is substantial enough to benefit from separation. If an existing equivalent already exists, update it in place and link it instead of creating a competing copy.
 
 ## Required coverage
 
