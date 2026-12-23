@@ -6,7 +6,7 @@ Read from the first relevant question to the last reply. Make a short private ma
 
 For multiple subjects, pick the most developed question connected to the final insight. Use side topics only if the reader needs them to understand that one mechanism. Acknowledge a deliberate narrow scope in the handoff. Never mine unrelated chats. If only a summary remains, identify what is missing. Do not fabricate an anecdote, personal struggle, experiment, result, quote, device, employer or endorsement to fill the gap.
 
-Use a plain private brief. For example, a fictional question about whether every extra order raises delivery cost can become “Given a carrying capacity and an order size, predict the smallest reduction that removes a trip.” This tells you which inputs, outputs and boundary cases matter. “Understand batching” gives the reader no test.
+State the goal in the reader's terms. Identify what they have, which choice they face and what they should be able to predict or explain afterwards. Identify what would count as a wrong answer and how the reader could check it. Derive these from this discussion.
 
 ## Check before trusting
 

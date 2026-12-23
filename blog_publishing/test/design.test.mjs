@@ -4,11 +4,11 @@ import {mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {tmpdir} from 'node:os'
 import {fileURLToPath} from 'node:url'
-import {assemble} from '../skills/publish-learning/scripts/design.mjs'
+import {assemble,mapBlocks} from '../skills/publish-learning/scripts/design.mjs'
 import {compose} from '../skills/publish-learning/scripts/lesson.mjs'
 import {inspect} from '../skills/publish-learning/scripts/check.mjs'
 
-const example=fileURLToPath(new URL('../skills/publish-learning/assets/collision/',import.meta.url))
+const example=fileURLToPath(new URL('./fixtures/collision/',import.meta.url))
 const text=readFileSync(join(example,'manuscript.md'),'utf8')
 const plan=()=>JSON.parse(readFileSync(join(example,'plan.json'),'utf8'))
 function render(t,p){
@@ -76,4 +76,55 @@ test('comparisons reject missing evidence, path escapes, label drift and duplica
   assert.throws(()=>inspect(folder),/labels/)
   writeFileSync(file,mdx.replace(p.experiments[1].component.explain,'Wrong conclusion'))
   assert.throws(()=>inspect(folder),/conclusion/)
+})
+
+test('map distinguishes repeated invitations and ignores code, lists and heading boundaries',()=>{
+  const body=['## First','### Detail','Try it.','Observe A.','~~~js\nTry it.\n~~~','- Item','## Second','Try it.','Observe B.'].join('\n\n')
+  const blocks=mapBlocks(body)
+  const slots=blocks.filter(b=>b.anchor)
+  assert.deepEqual(slots.map(b=>[b.section,b.text,b.interpretation]),[
+    ['First / Detail','Try it.','Observe A.'],['Second','Try it.','Observe B.']
+  ])
+  assert.notEqual(slots[0].anchor,slots[1].anchor)
+  assert.deepEqual(blocks,mapBlocks(body.replaceAll('\n','\r\n')))
+})
+
+function mappedPlan(){
+  const p=plan(),blocks=mapBlocks(text)
+  const proof=JSON.parse(readFileSync(join(example,'lab/proof.json'),'utf8'))
+  for(const e of p.experiments){
+    e.anchor=blocks.find(b=>b.text===e.afterParagraph).anchor
+    delete e.afterParagraph
+    e.view=Object.hasOwn(proof,e.component.id)?'native':'standard'
+    Object.assign(e.design,{claim:e.design.prediction,mechanism:e.design.reason,alternative:'A single final score would hide the intermediate measurements.'})
+  }
+  return {p,proof,blocks}
+}
+test('each mapped interaction requires its surrounding claim, interpretation and section to stay current',()=>{
+  const {p,proof,blocks}=mappedPlan()
+  assert.deepEqual(assemble(text,p,proof),assemble(text,plan()))
+  for(const e of p.experiments){
+    const b=blocks.find(b=>b.anchor===e.anchor)
+    for(const changed of [b.text,b.interpretation])
+      assert.throws(()=>assemble(text.replace(changed,'New paragraph.'),p,proof),/Stale/)
+  }
+  assert.throws(()=>assemble(text.replace(/^## .+$/m,'## Different subject'),p,proof),/Stale/)
+  p.experiments.reverse()
+  assert.throws(()=>assemble(text,p,proof),/out-of-order/)
+})
+test('mapped views bind the expected browser cases and require a representation decision',()=>{
+  const {p,proof}=mappedPlan()
+  assert.throws(()=>assemble(text,p),/Browser cases/)
+  assert.throws(()=>assemble(text,p,{...proof,extra:[]}),/Browser cases/)
+  assert.throws(()=>assemble(text,p,{subdivide:[]}),/change and recovery/)
+  for(const field of ['claim','mechanism','alternative']){
+    const partial=structuredClone(p)
+    delete partial.experiments[0].design[field]
+    assert.throws(()=>assemble(text,partial,proof),{code:'ERR_ASSERTION'})
+  }
+  for(const e of p.experiments)e.view='standard'
+  assert.deepEqual(assemble(text,p),assemble(text,plan()))
+  assert.throws(()=>assemble(text,p,proof),/Browser cases/)
+  p.experiments[0]=plan().experiments[0]
+  assert.throws(()=>assemble(text,p),/mapped anchor/)
 })

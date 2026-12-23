@@ -1,7 +1,7 @@
 interface:
   display_name: "Publish Learning"
   short_description: "Publish an interactive blog and verify it locally"
-  default_prompt: "Use $publish-learning to outline and write a detailed blog from this chat, design and test original interactive explanations, then publish the complete article to Blog_Site, refresh the working checkout and verify the article on localhost:3000."
+  default_prompt: "Use $publish-learning to outline and write a detailed blog from this chat, read the manuscript block by block, invent and test visual interactions for the claims that need them, provide accessible static explanations, then publish the complete article to Blog_Site, refresh the working checkout and verify the article on localhost:3000."
 
 policy:
-  allow_implicit_invocation: false
+  allow_implicit_invocation: true

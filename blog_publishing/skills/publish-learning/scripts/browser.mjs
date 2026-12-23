@@ -1,7 +1,9 @@
+import {readKitFromRoot} from './lab.mjs'
+import {exerciseViews} from './proof.mjs'
 // Run against a trusted, disposable Decrypted checkout and its local preview.
 // Use the site's pinned browser tooling. Keep captures outside both checkouts.
 import assert from 'node:assert/strict'
-import {mkdtempSync,readFileSync} from 'node:fs'
+import {mkdtempSync,readFileSync,existsSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join,resolve} from 'node:path'
 import {createRequire} from 'node:module'
@@ -12,6 +14,7 @@ const [, ,site,id,digest,port='3000']=process.argv
 assert(site&&/^\d{1,5}$/.test(port)&&Number(port)>0&&Number(port)<=65535,'Use browser.mjs ROOT ID DIGEST PORT')
 const root=resolve(site)
 const report=verifyPreview(root,id,digest)
+const proof=existsSync(join(root,'components/experiments',id))?readKitFromRoot(root,id).proof:null
 const origin='http://127.0.0.1:'+port
 const route='/writing/'+report.slug+'/'
 const expected=readFileSync(join(root,'dist',route,'index.html'))
@@ -107,7 +110,9 @@ const engine=process.env.LESSON_BROWSER||'chromium'
 assert(['chromium','webkit'].includes(engine),'Use chromium or webkit')
 const browser=await engines[engine].launch()
 try{
-  for(const [width,colorScheme,javaScriptEnabled] of [[390,'dark',true],[900,'light',true],[1360,'light',true],[320,'light',false]]){
+  const layouts=[[390,'dark',true],[900,'light',true],[1360,'light',true],[320,'light',false]]
+  if(proof)layouts.unshift([320,'light',true])
+  for(const [width,colorScheme,javaScriptEnabled] of layouts){
     const page=await browser.newPage({viewport:{width,height:900},colorScheme,javaScriptEnabled,hasTouch:true})
     page.setDefaultTimeout(8000)
     const errors=[]
@@ -117,10 +122,13 @@ try{
     assert(response.ok()&&(await response.body()).equals(expected),'Preview differs from checked dist')
     const labs=page.locator('.lesson')
     assert.equal(await labs.count(),report.components.length)
+    if(javaScriptEnabled&&proof)await exerciseViews(page,id,proof,(stage,key)=>capture(stage,width+'-'+key))
     for(const [i,kind] of report.components.entries()){
       const lab=labs.nth(i)
       assert.equal(await lab.getAttribute('data-kind'),kind)
-      const name=width+'-'+i
+      const name=width+'-'+(javaScriptEnabled?'':'static-')+i
+      const key=(await lab.getAttribute('id')).slice(id.length+2)
+      if(javaScriptEnabled&&proof?.[key])continue
       if(javaScriptEnabled)await exercise(lab,kind,name)
       else assert(await lab.locator('.fallback').isVisible(),'Missing static explanation')
       await capture(lab,name)

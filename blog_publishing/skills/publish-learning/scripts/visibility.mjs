@@ -1,3 +1,4 @@
+import {exerciseViews} from './proof.mjs'
 // Decrypted generates routes and discovery surfaces from the post collection.
 // Check the actual anchors and the running Pagefind index, not just a slug in JS.
 import assert from 'node:assert/strict'
@@ -75,7 +76,7 @@ export function checkLocalBuild(root,id,dir,port){
 // send-local checks two worktrees in one process. Playwright's test runner
 // rejects loading a second physical installation, so reuse the browser type.
 let chromium
-export async function verifyRunning(root,info){
+export async function verifyRunning(root,info,proof){
   const {route,title,origin,files}=info
   const loopback=origin.replace('localhost','127.0.0.1')
   for(const [path,bytes] of files){
@@ -108,6 +109,7 @@ export async function verifyRunning(root,info){
     await link.first().click()
     await page.waitForURL(origin+route)
     assert.equal((await page.locator('h1').innerText()).trim(),title)
+    if(proof)await exerciseViews(page,info.id,proof)
     return {status:'visible locally',url:origin+route,archive:origin+info.archive,homepage:info.home,search:query}
   }finally{await browser.close()}
 }

@@ -1,6 +1,6 @@
 # From detailed draft to precise experiments
 
-Use this process autonomously. Keep working materials in a private directory outside Git. Read [the reference study](llm-study.md), [other examples](interactive-studies.md), [editorial method](editorial.md) and [component choices](interactions.md). The evidence that matters in the final article is evidence about its own subject. Do not add design research to an unrelated article.
+Use this process autonomously. Keep working materials in a private directory outside Git. Read [editorial method](editorial.md), [visual design](studio.md) and [component choices](interactions.md). The evidence that matters in the final article is evidence about its own subject. Do not add design research to an unrelated article.
 
 ## 1. Outline and write before building
 
@@ -20,18 +20,32 @@ Classify each connection before claiming it.
 
 - **Persistent within one component.** A ScenarioLab keeps the selected observation while changing conditions. A CodeStepper preserves the listing. Confirm behaviour before writing about it.
 - **Shared case across independent controls.** Restate the exact input or default at each entry and carry its symbols and units forward. An anchor or a request to set the next value explicitly is honest. Every section must work from a deep link. A reader may skip, reset or reverse the earlier experiment.
-- **Live shared state.** Only promise this when the pinned site exposes the exact contract and a test proves that changing A updates B, handles obsolete selections, and resets both correctly. The seven adapters in this skill do not share mutable state between blocks. Keep linked outputs in a single supported component, or use related fixed cases. If a new simulator is essential, draft its required inputs, transformations, failure states and static proof privately for a separate site change. Do not publish a disguised mockup.
+- **Live shared state.** Use [article-specific views](native-views.md) for input shared across sections. Test a real change from A to B, direct entry, invalidation and reset. The base presentations are independent by default.
 
 ## 3. Plan the states and pictures
 
-Use the [worked plan](../assets/collision/plan.json) as a structural example. Write a private **plan.json** with the meta and aiNote described in [the bundle recipe](bundle.md). Add a brief with reader, question, misconception, throughline and transfer. Add experiments in reading order. Each experiment contains three fields.
+Run the map on the actual prose. Keep this file private.
 
-- **afterParagraph** is one complete, unique paragraph copied exactly from the manuscript, including Markdown. It should pose the local question and tell the reader what to watch. The following paragraph must interpret the result, even for someone who did nothing. Edit both paragraphs deliberately after selecting the experiment.
-- **component** is one supported object from the bundle recipe. The generator emits only public content. Attribute names, paths, captions, data, answers and explanations are public. Use checked examples and local assets.
+```sh
+node "$SKILL/scripts/design.mjs" map "$PRIVATE/manuscript.md" > "$PRIVATE/blocks.json"
+```
+
+The map contains the Markdown blocks in order, their section paths, and a content-derived anchor wherever a paragraph can introduce a view followed by an explanation. Fences, headings, lists and tables remain context. If a useful experiment belongs beside one of them, write a short paragraph introducing the action and an adjacent paragraph interpreting it. Map again after revisions.
+
+For each passage, infer the local claim, likely misreading, evidence and the smallest reader intervention that distinguishes the two interpretations. Decide whether the passage needs prose alone, a static illustration, an existing interaction or a custom view. Keep the representation as specific as the claim. Do not insert a control in every available slot. An explanation can span several paragraphs. Multiple views can share one model.
+
+Write a private **plan.json** containing `meta` and `aiNote` per [the bundle recipe](bundle.md), a `brief` object with reader, question, misconception, throughline and transfer, and an `experiments` array in reading order. Each experiment has these fields.
+
+- **anchor** is the exact string from the chosen block. It binds the view to both the invitation and interpretation. A stale placement fails if either paragraph changes.
+- **view** is `native` when you will build a custom presentation for this block, or `standard` when an existing presentation does exactly what this claim requires. For each native choice write a [browser case](native-views.md) under the same component ID. Collect all such cases in one private `proof.json`.
+- **component** is one supported object from the bundle recipe. The generator emits only public content. Attribute names, paths, captions, data, answers and explanations are public. Use checked examples and local assets. For a custom visual interaction, this object describes the portable evidence. Implement the live view separately with the same lesson ID.
 - **design** holds short private strings for the decisions below. Record decisions and expected observations, without transcripts or personal data.
 
 | Field | What the author must decide |
 | --- | --- |
+| claim | Which proposition in the preceding block can the reader test? |
+| mechanism | What chain of changes connects an intervention to the evidence? |
+| alternative | What other representation did you consider and why is this one clearer for this specific claim? |
 | prediction | What does a plausible wrong mental model predict? |
 | action | Which verb and object lead to the revealing change? |
 | fixed | Which inputs, labels, scale and landmarks stay still? |
@@ -47,21 +61,13 @@ For each visual, draw the initial, decisive and final states first. Keep a fixed
 
 ## 4. Assemble and verify
 
-Set SKILL to this skill's directory, PRIVATE to a private working directory and ID to the article ID. Put sanitised PNGs under assets beside plan.json. Run the following with the prepared Node dependencies.
+Set SKILL to this skill's directory, PRIVATE to a private working directory and ID to the article ID. Put sanitised PNGs under assets beside plan.json. Run the following with the prepared Node dependencies. LAB is the private view directory. Omit the final proof file argument only when every view is standard. The compiler checks exact agreement between planned native views and browser cases.
 
 ```sh
-node "$SKILL/scripts/design.mjs" "$PRIVATE/manuscript.md" "$PRIVATE/plan.json" "$PRIVATE/drafts"
+node "$SKILL/scripts/design.mjs" "$PRIVATE/manuscript.md" "$PRIVATE/plan.json" "$PRIVATE/drafts" "$LAB/proof.json"
 node "$SKILL/scripts/check.mjs" "$PRIVATE/drafts/$ID"
 ```
 
-The command checks placements in parsed paragraphs, order, fields, changed states and presence of a mechanism beyond quiz responses. It does not assess quality. If a change makes an anchor stale, revise the prose and plan together, then generate in a fresh private output parent. Keep the same ID. Never send a draft, outline, design plan, working code, source art, captures or reference material to the blog repository.
+The command checks placements in parsed paragraphs, order, fields, changed states and presence of a mechanism beyond quiz responses. It does not assess quality. If a change makes an anchor stale, revise the prose and plan together, then generate in a fresh private output parent. Keep the same ID. Never send a draft, outline, design plan, private builder, source art, captures or reference material to the blog repository.
 
 Use the [article-only rehearsal](bundle.md#rehearse-privately-when-a-trusted-site-checkout-exists) for private testing. For an authorised publication follow [release](release.md). Confirm each prediction, state change, explanation, static equivalent and transfer answer against the intended model. Check at least one intervention that would refute a plausible wrong answer. Review full viewport captures for reading order and sticky navigation, then the component crops for detail. Recompute results independently. Fix and verify the final rendered files before writing remotely.
-
-### Practice outside the site
-
-The installed [sample manuscript](../assets/collision/manuscript.md) and [plan](../assets/collision/plan.json) include original prepared PNGs. Generate a practice draft with the command below. Never publish this fixture. The optional [art source](../assets/collision/draw.mjs) uses the trusted site's Sharp package to reproduce the drawings. It accepts a site root and a fresh private output directory.
-
-```sh
-node "$SKILL/scripts/design.mjs" "$SKILL/assets/collision/manuscript.md" "$SKILL/assets/collision/plan.json" "$PRIVATE/practice"
-```

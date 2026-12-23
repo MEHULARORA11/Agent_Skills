@@ -171,9 +171,8 @@ test('RSS route alone does not prove an item has a body',t=>{
   writeFileSync(join(site,'dist/feed.xml'),'<rss><channel><item><link>https://example.invalid/writing/'+id+'/</link></item></channel></rss>')
   assert.throws(()=>verifyBuild(site,id,report.digest),/RSS/)
 })
-test('repeatable skill instructions produce a checked article through the CLI',t=>{
-  const dir=temp(t),guide=readFileSync(join(base,'skills/publish-learning/references/bundle.md'),'utf8')
-  const input=JSON.parse(guide.split('```json\n')[1].split('\n```')[0])
+test('a repository fixture produces a checked article through the CLI',t=>{
+  const dir=temp(t),input=JSON.parse(readFileSync(join(base,'examples/prints.json'),'utf8'))
   writeFileSync(join(dir,'plan.json'),JSON.stringify(input))
   const run=(name,...args)=>execFileSync(process.execPath,[join(base,'skills/publish-learning/scripts',name+'.mjs'),...args],{cwd:dir,encoding:'utf8'})
   const first=run('lesson','plan.json','drafts')
@@ -182,9 +181,9 @@ test('repeatable skill instructions produce a checked article through the CLI',t
 })
 
 function areaPlan(){
-  return JSON.parse(readFileSync(join(base,'skills/publish-learning/assets/area-plan.json'),'utf8'))
+  return JSON.parse(readFileSync(join(base,'test/fixtures/area-plan.json'),'utf8'))
 }
-test('installed example compares image areas, exports both lessons and checks interpretation',t=>{
+test('repository fixture compares image areas, exports both lessons and checks interpretation',t=>{
   const plan=areaPlan(), dir=temp(t), root=compose(plan,dir,dir)
   const {report}=inspect(root)
   assert.deepEqual(report.components,['KnowledgeCheck','ScenarioLab'])

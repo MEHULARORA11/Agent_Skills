@@ -210,7 +210,7 @@ export function inspect(folder) {
   const hash=createHash('sha256')
   for(const key of [...files.keys()].sort())hash.update(key+'\0'+files.get(key).length+'\0').update(files.get(key))
   const report={id:head.id,slug:head.slug,status:head.status,components:inventory,files:[...files.keys()].sort(),digest:hash.digest('hex')}
-  return {head,files,report}
+  return {head,files,report,lessonIds:[...ids]}
 }
 if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
   try{assert(process.argv[2],'node check.mjs BUNDLE');console.log(inspect(process.argv[2]).report)}

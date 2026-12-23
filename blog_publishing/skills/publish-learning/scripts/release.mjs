@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {execFileSync} from 'node:child_process'
+import {attach,loader,verifyKit} from './lab.mjs'
 import {realpathSync,mkdtempSync,lstatSync,readFileSync,writeFileSync,mkdirSync,readdirSync,existsSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join,resolve,dirname,basename} from 'node:path'
@@ -87,11 +87,13 @@ function checkOutput(root,id,digest,preview){
   }
   return report
 }
-function ensureExactTree(root,base,report,tree) {
-  const prefix='content/posts/'+report.id+'/'
-  const expected=report.files.map(file=>prefix+file).sort()
+function pathsFor(report,lab){
+  return [...report.files.map(file=>'content/posts/'+report.id+'/'+file),...(lab?.paths??[])].sort()
+}
+function ensureExactTree(root,base,report,tree,lab) {
+  const expected=pathsFor(report,lab)
   assert.deepEqual(git(root,'diff','--name-only',base,tree,'--').split('\n').sort(),expected,'Unexpected release paths')
-  assert.deepEqual(git(root,'diff','--diff-filter=A','--name-only',base,tree,'--').split('\n').sort(),expected,'New posts only')
+  assert.deepEqual(git(root,'diff','--diff-filter=A','--name-only',base,tree,'--').split('\n').sort(),expected.filter(path=>path!==loader),'New posts only')
   for(const path of expected){
     const blob=git(root,'hash-object','--no-filters',path)
     assert(git(root,'ls-tree',tree,'--',path).startsWith('100644 blob '+blob+'\t'),'File changed before commit')
@@ -101,21 +103,20 @@ export function sendSnapshot(root,base,id,digest) {
   current(root,base)
   return pushChecked(root,base,id,verifyBuild(root,id,digest))
 }
-function pushChecked(root,base,id,report){
-  assert(!git(root,'diff','--name-only',base,'--'),'Checkout contains changes to tracked files')
-  const prefix='content/posts/'+id+'/'
-  git(root,'add','--',...report.files.map(file=>prefix+file))
-  ensureExactTree(root,base,report,git(root,'write-tree'))
+function pushChecked(root,base,id,report,lab){
+  assert.equal(git(root,'diff','--name-only',base,'--'),lab?loader:'','Checkout contains changes to tracked files')
+  git(root,'add','--',...pathsFor(report,lab))
+  ensureExactTree(root,base,report,git(root,'write-tree'),lab)
   git(root,'commit','-m','Publish '+id)
   const sha=git(root,'rev-parse','HEAD')
   assert.equal(git(root,'rev-list','--parents','-n','1',sha),sha+' '+base,'Unexpected parents')
-  ensureExactTree(root,base,report,sha)
+  ensureExactTree(root,base,report,sha,lab)
   assert.equal(git(root,'ls-remote','--exit-code','origin',ref).split(/\s/)[0],base,'Concurrent update. Stop.')
   git(root,'push','--no-follow-tags','origin',sha+':'+ref)
   assert.equal(git(root,'ls-remote','--exit-code','origin',ref).split(/\s/)[0],sha,'Check remote state before any retry')
   return {status:'pushed',sha,slug:report.slug}
 }
-async function main([cmd,path,base,id,digest,site,requestedPort]){
+async function main([cmd,path,base,id,digest,site,requestedPort,approved]){
   assert(path&&base,'Read references/release.md for usage')
   oid(base)
   for(const key of ['GIT_DIR','GIT_WORK_TREE','GIT_INDEX_FILE','GIT_OBJECT_DIRECTORY','GIT_COMMON_DIR','GIT_NAMESPACE'])assert(!process.env[key],'Unset '+key)
@@ -132,12 +133,21 @@ async function main([cmd,path,base,id,digest,site,requestedPort]){
     writeFileSync(join(where,'prepared.json'),JSON.stringify({base,id:report.id,digest:report.digest}),{flag:'wx'})
     return {root,base,...report}
   }
-  assert(['preview','verify','send','send-local'].includes(cmd)&&segment.test(id)&&/^[0-9a-f]{64}$/.test(digest),'Expected preview, verify, send or send-local, checkout, base SHA, ID and article digest')
+  assert(['enhance','preview','verify','send','send-local'].includes(cmd)&&segment.test(id)&&/^[0-9a-f]{64}$/.test(digest),'Expected preview, verify, send or send-local, checkout, base SHA, ID and article digest')
   const root=resolve(path)
   assert(basename(root)==='site'&&basename(dirname(root)).startsWith('publish-learning-'),'Use only a prepared checkout')
   assert.deepEqual(JSON.parse(readFileSync(join(dirname(root),'prepared.json'),'utf8')),{base,id,digest},'Preparation does not match')
   origin(root)
   current(root,base)
+  const saved=join(dirname(root),'reviewed-lab')
+  if(cmd==='enhance'){
+    assert(site&&requestedPort&&!existsSync(saved),'Supply a fresh checkout, lab directory and reviewed digest')
+    assert.equal(inspect(join(root,'content/posts',id)).report.digest,digest)
+    assert(!git(root,'diff','--name-only',base,'--'),'Unexpected renderer changes')
+    const kit=attach(root,id,resolve(site),requestedPort)
+    return {id,views:Object.keys(kit.proof),reviewed:kit.digest}
+  }
+  const native=existsSync(saved)||existsSync(join(root,'components/experiments',id))
   if(cmd==='preview')return verifyPreview(root,id,digest)
   if(cmd==='verify')return verifyBuild(root,id,digest)
   if(cmd==='send-local'){
@@ -147,20 +157,26 @@ async function main([cmd,path,base,id,digest,site,requestedPort]){
     verifyPreview(root,id,digest)
     const previewPort=new URL(JSON.parse(readFileSync(join(root,'.generated/site.json'),'utf8')).site.origin).port
     assert(previewPort!==port,'Serve the disposable preview on a separate port')
-    await verifyRunning(root,checkLocalBuild(root,id,'dist',previewPort))
+    const checkViews=()=>native?verifyKit(root,id,git(root,'show',base+':'+loader)+'\n',approved):undefined
+    assert.equal(native,!!approved,'Pass the reviewed lab digest for custom views only')
+    const lab=checkViews()
+    await verifyRunning(root,checkLocalBuild(root,id,'dist',previewPort),lab?.proof)
     await preflight(working,base,port)
     current(root,base)
-    const result=pushChecked(root,base,id,verifyPreview(root,id,digest))
+    const report=verifyPreview(root,id,digest)
+    const result=pushChecked(root,base,id,report,checkViews())
+    const receipt=lab&&{base,sha:result.sha,files:pathsFor(report,lab),proof:lab.proof}
     console.log('GitHub commit verified',result.sha)
     try{
-      return {...result,local:await refresh(working,result.sha,id,port)}
+      return {...result,local:await refresh(working,result.sha,id,port,receipt)}
     }catch(e){
       throw Error('Already pushed '+result.sha+'. Retry refresh only. '+e.message)
     }
   }
+  assert(!native,'For a hosted release, review and stage the matching view through the site engineering workflow')
   return sendSnapshot(root,base,id,digest)
 }
-if(process.argv[1]&&import.meta.url===pathToFileURL(realpathSync(process.argv[1])).href){
+if(process.argv[1]&&existsSync(process.argv[1])&&import.meta.url===pathToFileURL(realpathSync(process.argv[1])).href){
   try{console.log(await main(process.argv.slice(2)))}
   catch(e){console.error('Release stopped. '+e.message.split('\n')[0]);process.exitCode=1}
 }

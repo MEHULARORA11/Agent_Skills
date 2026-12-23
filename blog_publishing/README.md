@@ -2,7 +2,7 @@
 
 Turn a learning conversation into an original interactive article for [Blog_Site](https://github.com/MEHULARORA11/Blog_Site). This repository contains the authoring skill, its tooling and an example. The website remains a separate project.
 
-**Publication status on 23 December 2026.** [Blog_Site main at 0ff7e74](https://github.com/MEHULARORA11/Blog_Site/commit/0ff7e7425dcfb556a82feabf10b2e598de5cb7b1) includes the renderer. A clean checkout successfully prepared and previewed a sample article with its required data and images. No example was sent to the blog. Before publication confirm the current main commit, production settings, review records and hosting integration. A successful push and an observed public article are separate outcomes.
+**Default delivery** is a verified GitHub commit and a reader-visible post on the owner’s local Blog_Site at `http://localhost:3000`. The [release guide](skills/publish-learning/references/release.md) explains how to rebuild a stale preview without duplicating a post. A hosted deployment requires its own production checks.
 
 ## Install on your machine
 
@@ -19,25 +19,23 @@ Use `codex` or `claude` instead of `both` to install for only one client. The in
 | Codex | `~/.agents/skills/publish-learning/` | `$publish-learning Write a blog about what we learned above.` |
 | Claude Code | `~/.claude/skills/publish-learning/` | `/publish-learning Write a blog about what we learned above.` |
 
-**These invocations request publication** to `MEHULARORA11/Blog_Site` on `main`. For a private preview, append **draft only, don't push**. This shortcut applies to one new article and only when invoked explicitly. The installer disables implicit invocation for both clients. Removing the installed skill directory disables it for that client. Keep the source repository for updates. Review changes and move the old installation aside before installing a new version.
+**These invocations request publication** to `MEHULARORA11/Blog_Site` on `main`. For a private preview, append **draft only, don't push**. This shortcut applies to one new article and only when invoked explicitly. In Codex an ordinary writing request such as “Write a blog for this content” can also select the skill to create a tested private article. Explicitly invoke the skill or request publication to Blog_Site to push. Claude Code remains manual. Removing the installed skill directory disables it for that client. Keep the source repository for updates. Review changes and move the old installation aside before installing a new version.
 
 The assistant needs access to the learning conversation, public research, a private writable directory, Node, the trusted site source, its build tools and a GitHub connector or authenticated Git. A connector can have different permissions from local Git. The installer never changes account or branch rules. A draft remains private when essential history, evidence, permissions or the site build are missing.
 
-## Plan and write each blog
+## How the agent designs a post
 
-The skill first outlines the subject and writes a full standalone manuscript. It then plans the experiments around the hardest paragraphs and checks both control behaviour and static evidence. Read the [deep reference study](skills/publish-learning/references/llm-study.md) and [authoring process](skills/publish-learning/references/design-process.md). See the [collision manuscript](skills/publish-learning/assets/collision/manuscript.md) and [private planning example](skills/publish-learning/assets/collision/plan.json) for a sequence that moves from an animated crossing to a visual comparison and a numerical counterexample. The extra files stay out of the site. Only final MDX and referenced assets and data go in its article commit.
+The skill researches the current subject and writes a complete manuscript. It reads each section for claims that need an experiment, then uses the actual paragraph, the following interpretation and the reader’s likely mistake to design the interaction. It can implement custom React views with scoped styles, controlled motion and shared state. Every enhanced view retains a portable worked explanation.
+
+Read [the writing workflow](skills/publish-learning/references/design-process.md), [visual design decisions](skills/publish-learning/references/studio.md) and [implementation](skills/publish-learning/references/native-views.md). The agent selects the representation after reading the manuscript. No sample article, reference-site analysis or topic-specific visual template is installed with the skill. Test fixtures stay in this repository.
 
 ## What gets written
 
-Read the [sample article](examples/drafts/one-more-print/index.mdx) alongside its [input plan](examples/prints.json). The synthetic lesson asks why reducing an order from nine prints to eight saves a trip while reducing sixteen to fifteen does not. Its [observations](examples/drafts/one-more-print/data/bike-loads.json) drive an input experiment and the matching static table. A [different carrying capacity](examples/drafts/one-more-print/data/last-load.json) tests whether the reader can apply the idea.
-
-See the [seven article studies](skills/publish-learning/references/interactive-studies.md), [design workflow](skills/publish-learning/references/interactions.md) and [runnable image scaling plan](skills/publish-learning/assets/area-plan.json). The installed copy includes all three.
-
-The agent can compose Compare (original before and after diagrams), ScenarioLab (switchable line or bar comparisons), ParameterExplorer, KnowledgeCheck, CodeStepper, ScrollStory and AnimatedDiagram. The helper creates original article content and data for registered JSX components. The site implements their React or native controls. New executable component code belongs in a separate engineering review. The helper's conservative new-post profile covers the seven patterns, ordinary Markdown and PNG figures. It does not implement every optional contract field, editing and retirement, SVG processing or a browser renderer.
+The approved change contains the article’s MDX and required local data and artwork. A custom presentation also includes an article-specific React view, CSS module and a small lazy-loading registration. The static compiler keeps the MDX data-only. Plans, source notes, visual captures and browser cases stay private. The [bundle reference](skills/publish-learning/references/bundle.md) describes the validated portable components.
 
 ## Test against the renderer
 
-[Rehearse in a disposable site copy](skills/publish-learning/references/bundle.md#rehearse-privately-when-a-trusted-site-checkout-exists) and follow the [browser checks](skills/publish-learning/references/release.md). The bundled Chromium and WebKit script inspects all seven supported lesson types using the site’s Playwright installation. Compare the private screenshots with the intended user action and the static result. A local preview does not authorize a public release.
+[Rehearse in a disposable site copy](skills/publish-learning/references/bundle.md#rehearse-privately-when-a-trusted-site-checkout-exists) and follow the [browser checks](skills/publish-learning/references/release.md). The bundled Chromium and WebKit script inspects custom views and the seven portable lesson types using the site’s Playwright installation. Compare the private screenshots with the intended user action and the static result. A local preview does not authorize a public release.
 
 ## Reproduce a draft and run the tests
 
@@ -48,7 +46,7 @@ npm ci --ignore-scripts --no-audit --no-fund --prefix skills/publish-learning/sc
 node --test test/*.test.mjs
 out="$(mktemp -d)"
 skill=skills/publish-learning
-node "$skill/scripts/design.mjs" "$skill/assets/collision/manuscript.md" "$skill/assets/collision/plan.json" "$out"
+node "$skill/scripts/design.mjs" "test/fixtures/collision/manuscript.md" "test/fixtures/collision/plan.json" "$out"
 node "$skill/scripts/check.mjs" "$out/missed-wall"
 node skills/publish-learning/scripts/lesson.mjs examples/prints.json "$out"
 node skills/publish-learning/scripts/check.mjs "$out/one-more-print"

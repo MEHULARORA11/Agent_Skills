@@ -1,0 +1,98 @@
+.lab {
+  display: grid;
+  gap: 0.8rem;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.track {
+  position: relative;
+  border-radius: 0.8rem;
+  background: var(--tint);
+  padding: 4.25rem 0 1rem;
+}
+.wall {
+  position: absolute;
+  inset: 1rem 43.05556% 3rem;
+  background: repeating-linear-gradient(
+    135deg,
+    var(--glow) 0 6px,
+    transparent 6px 11px
+  );
+  border-inline: 2px dashed var(--accent);
+  text-align: center;
+  font-weight: 650;
+  font-size: 0.83rem;
+  padding: 0.35rem 0;
+}
+.rail {
+  position: relative;
+  height: 2px;
+  background: var(--muted);
+  margin: 0 8.33333%;
+}
+.rail span,
+.runner {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  top: 1px;
+  transform: translate(-50%, -50%);
+  height: 1.35rem;
+  width: 1.35rem;
+  background: var(--surface);
+  font-weight: 700;
+  color: var(--ink);
+  border-radius: 50%;
+  border: 1px solid currentColor;
+}
+.rail span[data-hit="true"] {
+  background: var(--accent);
+  color: var(--paper);
+}
+.runner {
+  top: -1rem;
+  left: 100%;
+  height: 0.75rem;
+  width: 0.75rem;
+  background: var(--teal);
+}
+.axis {
+  display: flex;
+  justify-content: space-between;
+  margin: 2.5rem 7% 0;
+  font: normal 0.85rem var(--mono);
+}
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.lab label {
+  display: grid;
+  align-items: center;
+  grid-template-columns: auto auto 1fr;
+  gap: 0.7rem;
+}
+.lab input[type="range"] {
+  margin: 0;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+}
+.lab output {
+  color: var(--accent);
+  font-weight: 700;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .runner {
+    animation: travel 1.8s linear both;
+  }
+}
+@keyframes travel {
+  from {
+    left: 0;
+  }
+  to {
+    left: 100%;
+  }
+}

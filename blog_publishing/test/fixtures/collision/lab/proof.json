@@ -1,0 +1,21 @@
+{
+  "subdivide": [
+    {
+      "slider": "Intervals",
+      "value": "ArrowRight",
+      "before": "2 intervals · 1 hit",
+      "after": "3 intervals · 0 hits"
+    },
+    {
+      "slider": "Intervals",
+      "value": "End",
+      "before": "3 intervals · 0 hits",
+      "after": "7 intervals · 2 hits"
+    },
+    {
+      "button": "Reset",
+      "before": "7 intervals · 2 hits",
+      "after": "2 intervals · 1 hit"
+    }
+  ]
+}

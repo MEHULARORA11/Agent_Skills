@@ -28,13 +28,17 @@ function clean(root){
 }
 
 // The caller has already checked the remote identity and the reviewed SHA.
-export function advance(root,sha){
+export function advance(root,sha,reviewed){
   assert(/^[0-9a-f]{40}$/.test(sha),'Expected reviewed commit')
   clean(root)
   if(git(root,'rev-parse','HEAD')===sha)return
   git(root,'merge-base','--is-ancestor','HEAD',sha)
   const changed=git(root,'diff','--name-only','HEAD',sha,'--').split('\n')
-  assert(changed.every(f=>f.startsWith('content/posts/')),'Review other incoming changes before syncing this workspace')
+  if(reviewed){
+    assert.equal(git(root,'rev-parse','HEAD'),reviewed.base,'Expected reviewed parent before sync')
+    assert.equal(sha,reviewed.sha,'Unreviewed commit')
+    assert.deepEqual(changed.sort(),reviewed.files.slice().sort(),'Unreviewed incoming files')
+  }else assert(changed.every(f=>f.startsWith('content/posts/')),'Review other incoming changes before syncing this workspace')
   git(root,'merge','--no-overwrite-ignore','--no-autostash','--ff-only',sha)
   assert.equal(git(root,'rev-parse','HEAD'),sha,'Unexpected checked-out version')
   clean(root)
@@ -70,7 +74,7 @@ export function outputs(root,served){
   return dirs
 }
 
-export async function preflight(root,sha,port){
+export async function preflight(root,sha,port,reviewed){
   localPort(port)
   origin(root)
   clean(root)
@@ -78,7 +82,7 @@ export async function preflight(root,sha,port){
   assert(existsSync(join(root,'node_modules/next/package.json')),'Install locked site dependencies before refreshing')
   const dirs=outputs(root,await running(port))
   if(git(root,'rev-parse','HEAD')!==sha)git(root,'fetch','--no-tags','origin',ref)
-  advance(root,sha)
+  advance(root,sha,reviewed)
   return dirs
 }
 
@@ -98,10 +102,10 @@ async function start(root,port){
   throw Error('Preview server did not become ready')
 }
 
-export async function refresh(root,sha,id,requestedPort){
+export async function refresh(root,sha,id,requestedPort,reviewed){
   const port=localPort(requestedPort)
   assert(segment.test(id),'Invalid article ID')
-  const dirs=await preflight(root,sha,port)
+  const dirs=await preflight(root,sha,port,reviewed)
   const {head}=splitDocument(readFileSync(join(root,'content/posts',id,'index.mdx'),'utf8'))
   assert(head.status==='published'&&head.id===id,'Expected an existing published article')
   const run=script=>execFileSync('npm',['run',script],{cwd:root,env:{...process.env,PORT:port},stdio:'inherit'})
@@ -116,7 +120,7 @@ export async function refresh(root,sha,id,requestedPort){
   const html=await running(port)
   const active=builds.find(b=>b.files.get('/')?.equals(html))
   assert(active,'The listener did not pick up the refreshed site')
-  const result=await verifyRunning(root,active)
+  const result=await verifyRunning(root,active,reviewed?.proof)
   assert.equal(git(root,'rev-parse','HEAD'),sha,'Local checkout changed during verification')
   return {...result,sha,refreshed:dirs}
 }
