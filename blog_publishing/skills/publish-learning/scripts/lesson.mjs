@@ -11,6 +11,20 @@ function block(p,write,still) {
   const {kind,id,title,data:d,explain,notes}=p
   plain(id,'instance ID'); assert(segment.test(id),'Invalid instance ID')
   plain(title,'title',120); plain(explain,'fallback interpretation',1600,20)
+  if(kind==='Compare'){
+    assert(!Object.hasOwn(p,'data')&&!Object.hasOwn(p,'presentation'),'Compare uses two local stills')
+    const figures=[p.before,p.after].map(side=>{
+      assert(/^\.\/assets\/[a-z0-9]+(?:-[a-z0-9]+)*\.png$/.test(side.image),'Expected a local PNG still')
+      plain(side.label,'comparison label',60)
+      plain(side.alt,'alt',300)
+      plain(side.caption,'caption',420)
+      const [w,h]=still(side.image)
+      return '<Figure src="'+side.image+'" alt="'+attr(side.alt)+'" width={'+w+'} height={'+h+'} caption="'+attr(side.label+'. '+side.caption)+'" />'
+    })
+    return '<Compare id="'+id+'" title="'+attr(title)+'" before="'+p.before.image+'" after="'+p.after.image+
+      '" beforeLabel="'+attr(p.before.label)+'" afterLabel="'+attr(p.after.label)+'" difference="'+attr(explain)+'">\n<StaticFallback>\n\n'+
+      [...figures,literal(explain)].join('\n\n')+'\n\n</StaticFallback>\n</Compare>'
+  }
   validateData(kind,d)
   const file='./data/'+id+'.json'
   write(file, JSON.stringify(d,null,2)+'\n')

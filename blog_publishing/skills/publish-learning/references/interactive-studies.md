@@ -1,6 +1,6 @@
 # How Decrypted teaches through interaction
 
-Read before outlining. Use this as design context even in a fresh chat. The following observations concern reader-visible behaviour, not the sites' private implementations. They describe patterns worth testing. They do not establish a learning gain for any new post.
+Read before outlining, together with the [in-depth LLM study](llm-study.md). Use this as design context even in a fresh chat. The following observations concern reader-visible behaviour, not the sites' private implementations. They describe patterns worth testing. They do not establish a learning gain for any new post.
 
 ## What to take from the reference
 
@@ -19,7 +19,7 @@ The [Decoded archive](https://blogs.rachittaneja.in/writings) is a study of how 
 ## Why this changes the design
 
 - [Distill's review of interactive articles](https://distill.pub/2020/communicating-with-interactive-articles/) discusses exploration, explanation and attention costs. Put the prompt beside the relevant diagram, make a revealing state easy to reach, then explain exactly what to notice. An interactive that has to be discovered at the foot of the article comes too late.
-- [Kim, Reinecke and Heer](https://idl.uw.edu/papers/explaining-the-gap) studied prediction, explanation and feedback with data visualizations. Where a misconception matters, invite a specific forecast before revealing the result. Provide evidence after either answer. Their experiments do not imply that every section needs a quiz.
+- [Kim, Reinecke and Hullman](https://idl.uw.edu/papers/explaining-the-gap) studied prediction, explanation and feedback with data visualizations. Where a misconception matters, invite a specific forecast before revealing the result. Provide evidence after either answer. Their experiments do not imply that every section needs a quiz.
 - [Bret Victor's explorable explanations](https://worrydream.com/ExplorableExplanations/) make assumptions changeable within an argument. [Amit Patel's implementation notes](https://simblob.blogspot.com/2018/02/how-i-implement-my-interactive-diagrams.html) explain how one model can drive related views. Derive picture, number, caption and static table from the same underlying observations. Independently recompute the model so a shared error cannot pass by matching itself.
 - In [Red Blob Games' pathfinding introduction](https://www.redblobgames.com/pathfinding/a-star/introduction.html), a reader can compare search behaviour on familiar terrain. [Bartosz Ciechanowski's gears](https://ciechanow.ski/gears/) starts with simpler contact and builds complexity. Keep a stable frame of reference. Change one condition, then introduce the exception. Do not animate unrelated parts of the picture.
 - Follow [W3C guidance on dragging](https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html) and [pausing motion](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html). Expose each result by tap and keyboard. Give motion a resting state and keep the explanation available in Calm mode.

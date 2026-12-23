@@ -22,6 +22,11 @@ const pathFor=(type,path)=> {
     /^\.\/(?:data\/[a-z0-9]+(?:-[a-z0-9]+)*\.json|assets\/[a-z0-9]+(?:-[a-z0-9]+)*\.png)$/.test(path),'Invalid local path')
   return path.slice(2)
 }
+export function manuscriptBlocks(text){
+  const tree=parser.parse(text)
+  assert(!flat(tree).some(n=>n.type.startsWith('mdx')||n.type==='html'),'Keep the manuscript free of components')
+  return tree.children.map(n=>({type:n.type,start:n.position.start.offset,end:n.position.end.offset}))
+}
 export function splitDocument(src){
   const match=/^---\n([\s\S]+?)\n---\n([\s\S]*)$/.exec(src.replaceAll('\r\n','\n'))
   assert(match,'Missing YAML frontmatter')
@@ -109,6 +114,22 @@ function parity(kind,d,f) {
     else assert.deepEqual(figs.map(p=>p.src),[rows[0].image,rows.at(-1).image],'Initial and final stills required')
   }
 }
+function compare(p,f,read){
+  exact(p,'id title before after beforeLabel afterLabel difference')
+  plain(p.difference,'comparison conclusion',1600,20)
+  const figures=f.children.filter(n=>n.name==='Figure').map(props)
+  assert.equal(figures.length,2,'Expected a pair of static figures')
+  const images=['before','after'].map((side,i)=>{
+    const label=p[side+'Label']
+    plain(label,'comparison label',60)
+    assert(label!=='Side by side'&&figures[i].src===p[side]&&figures[i].caption.startsWith(label+'. '),'Check comparison labels and order')
+    return read(pathFor('assets',p[side]))
+  })
+  const [[w,h],[x,y]]=images.map(dimensions)
+  assert(w*y===x*h&&!images[0].equals(images[1]),'Use distinct images of equal aspect ratio')
+  assert(p.beforeLabel!==p.afterLabel&&figures[0].alt!==figures[1].alt,'Describe the difference in both labels and alternatives')
+  assert(f.children.some(n=>n.type==='paragraph'&&textOf(n)===p.difference),'Missing static comparison conclusion')
+}
 export function inspect(folder) {
   const root=resolve(folder),files=new Map(),used=new Set(),ids=new Set(),inventory=[]
   function collect(prefix=''){
@@ -158,22 +179,25 @@ export function inspect(folder) {
         assert.deepEqual(dimensions(read(pathFor('assets',p.src))),[p.width,p.height],'Wrong still dimensions')
       }else{
         assert(Object.hasOwn(tiers,k)&&parent.type==='root','Unsupported or nested component')
-        const inline=Object.hasOwn(p,'presentation')
-        if(inline||k==='ScenarioLab')assert(p.presentation==='inline'&&k!=='ScrollStory','Unsupported presentation')
-        exact(p,'id title data'+(k==='ParameterExplorer'?' model':'')+(inline?' presentation':''))
-        if(k==='ParameterExplorer') assert.equal(p.model,'lookup','Expected lookup model')
         assert(okId(p.id)&&!ids.has(p.id),'Duplicate or invalid instance ID')
         ids.add(p.id); plain(p.title,'control title',120)
         if(k==='ScrollStory') assert.equal(level,2,'Enclose ScrollStory in H2')
         const [f]=n.children
         assert(n.children.length===1&&f.name==='StaticFallback','Exactly one direct StaticFallback required')
-        const data=decoder.decode(read(pathFor('data',p.data)))
-        const d=JSON.parse(data)
-        assert.equal(data.trim(),JSON.stringify(d,null,2),'Use canonical two-space JSON with unique keys')
-        validateData(k,d)
-        const sizes=(d.steps??d.frames??[]).filter(s=>s.image).map(s=>dimensions(read(pathFor('assets',s.image))))
-        if(k==='AnimatedDiagram') assert(sizes.every(([w,h])=>w*sizes[0][1]===h*sizes[0][0]),'Inconsistent frame ratios')
-        parity(k,d,f)
+        if(k==='Compare')compare(p,f,read)
+        else{
+          const inline=Object.hasOwn(p,'presentation')
+          if(inline||k==='ScenarioLab')assert(p.presentation==='inline'&&k!=='ScrollStory','Unsupported presentation')
+          exact(p,'id title data'+(k==='ParameterExplorer'?' model':'')+(inline?' presentation':''))
+          if(k==='ParameterExplorer') assert.equal(p.model,'lookup','Expected lookup model')
+          const data=decoder.decode(read(pathFor('data',p.data)))
+          const d=JSON.parse(data)
+          assert.equal(data.trim(),JSON.stringify(d,null,2),'Use canonical two-space JSON with unique keys')
+          validateData(k,d)
+          const sizes=(d.steps??d.frames??[]).filter(s=>s.image).map(s=>dimensions(read(pathFor('assets',s.image))))
+          if(k==='AnimatedDiagram') assert(sizes.every(([w,h])=>w*sizes[0][1]===h*sizes[0][0]),'Inconsistent frame ratios')
+          parity(k,d,f)
+        }
         inventory.push(k);tier=Math.max(tier,tiers[k])
       }
     }

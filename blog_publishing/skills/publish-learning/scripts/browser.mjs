@@ -15,23 +15,47 @@ const report=verifyPreview(root,id,digest)
 const origin='http://127.0.0.1:'+port
 const route='/writing/'+report.slug+'/'
 const expected=readFileSync(join(root,'dist',route,'index.html'))
-const {chromium}=createRequire(join(root,'package.json'))('@playwright/test')
+const engines=createRequire(join(root,'package.json'))('@playwright/test')
 const screenshots=mkdtempSync(join(tmpdir(),'lesson-screens-'))
 
-async function exercise(lab,kind){
+async function capture(el,name){
+  await el.evaluate(e=>e.scrollIntoView({block:'center',behavior:'instant'}))
+  // Preserve real reading chrome in a separate frame. A sticky heading may
+  // otherwise cover the decisive part of a tall element during auto-scroll.
+  await el.page().screenshot({path:join(screenshots,name+'-viewport.png'),animations:'disabled'})
+  await el.screenshot({path:join(screenshots,name+'.png'),animations:'disabled',style:'.toc,.progress,.skip { visibility:hidden !important }'})
+}
+
+async function exercise(lab,kind,name){
   const key=(await lab.getAttribute('id')).slice(id.length+2)
-  assert(segment.test(key)&&report.files.includes('data/'+key+'.json'),'Expected a generated lesson sidecar')
-  const d=JSON.parse(readFileSync(join(root,'content/posts',id,'data',key+'.json'),'utf8'))
+  assert(segment.test(key)&&(kind==='Compare'||report.files.includes('data/'+key+'.json')),'Expected a generated lesson sidecar')
+  const d=kind==='Compare'?null:JSON.parse(readFileSync(join(root,'content/posts',id,'data',key+'.json'),'utf8'))
   await lab.scrollIntoViewIfNeeded()
   await lab.locator('.enhance').waitFor({state:'attached'})
   if(await lab.locator('.toggle').count())await lab.locator('.toggle').click()
   const stage=lab.locator('.stage')
   await stage.waitFor()
   const button=name=>stage.getByRole('button',{name,exact:true})
-  if(kind==='ScenarioLab'){
+  if(kind==='Compare'){
+    const modes=stage.getByRole('button')
+    const captions=stage.locator('.pair figcaption')
+    for(const i of [0,1,2,0]){
+      if(i===1)await modes.nth(i).tap()
+      else await modes.nth(i).press('Enter')
+      const labels=await modes.allTextContents()
+      assert.deepEqual(await captions.allTextContents(),i===2?labels.slice(0,2):[labels[i]])
+      for(const img of await stage.locator('.pair img').all())await img.evaluate(el=>el.decode())
+      if(i===2){
+        const result=await stage.getByRole('status').textContent()
+        await capture(stage,name+'-both')
+        assert(result.trim()&&(await lab.locator('.fallback').textContent()).includes(result))
+      }
+    }
+  }else if(kind==='ScenarioLab'){
     const points=stage.locator('.bar-rows button,.time-labels button')
-    for(const c of d.scenarios){
+    for(const [scenario,c] of d.scenarios.entries()){
       await stage.locator('.scenario-tabs').getByRole('button',{name:c.label,exact:true}).tap()
+      if(scenario===1)await capture(stage,name+'-changed')
       for(const [i,value] of c.values.entries()){
         await points.nth(i).press('Enter')
         assert.equal(await stage.locator('.finding strong').textContent(),d.measure+' · '+value+' at '+d.labels[i])
@@ -46,6 +70,7 @@ async function exercise(lab,kind){
       await stage.getByRole('radio').nth(i).check()
       await button('Check answer').press('Enter')
       assert((await stage.getByRole('status').textContent()).includes(o.rationale))
+      if(i===0)await capture(stage,name+'-response')
     }
     await button('Reset').click()
     assert.equal(await stage.locator('input:checked').count(),0)
@@ -54,6 +79,7 @@ async function exercise(lab,kind){
     for(const [i,c] of d.cases.entries()){
       await slider.press(i?'ArrowRight':'Home')
       assert.equal(await slider.getAttribute('aria-valuetext'),c.input+' '+d.inputUnit)
+      if(i===d.cases.length-1)await capture(stage,name+'-end')
       assert.equal(await stage.locator('.result').textContent(),d.outputLabel+' · '+c.output+' '+(c.output===1&&d.outputUnit==='items'?'item':d.outputUnit))
     }
     await button('Reset').click()
@@ -65,14 +91,21 @@ async function exercise(lab,kind){
     for(const [i,row] of (d.steps??d.frames).entries()){
       if(i)await button('Next').click()
       if(kind==='CodeStepper')assert((await stage.locator('.result').textContent()).includes(row.state))
-      else assert.equal(await stage.locator('.frame img').getAttribute('alt'),row.alt)
+      else{
+        const img=stage.locator('.frame img')
+        assert.equal(await img.getAttribute('alt'),row.alt)
+        await img.evaluate(el=>el.decode())
+      }
+      if(i===1)await capture(stage,name+'-step')
     }
     await button('Reset').click()
     assert(await button('Previous').isDisabled())
   }
 }
 
-const browser=await chromium.launch()
+const engine=process.env.LESSON_BROWSER||'chromium'
+assert(['chromium','webkit'].includes(engine),'Use chromium or webkit')
+const browser=await engines[engine].launch()
 try{
   for(const [width,colorScheme,javaScriptEnabled] of [[390,'dark',true],[900,'light',true],[1360,'light',true],[320,'light',false]]){
     const page=await browser.newPage({viewport:{width,height:900},colorScheme,javaScriptEnabled,hasTouch:true})
@@ -87,11 +120,22 @@ try{
     for(const [i,kind] of report.components.entries()){
       const lab=labs.nth(i)
       assert.equal(await lab.getAttribute('data-kind'),kind)
-      if(javaScriptEnabled)await exercise(lab,kind)
+      const name=width+'-'+i
+      if(javaScriptEnabled)await exercise(lab,kind,name)
       else assert(await lab.locator('.fallback').isVisible(),'Missing static explanation')
-      await lab.screenshot({path:join(screenshots,width+'-'+i+'.png'),animations:'disabled'})
+      await capture(lab,name)
     }
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Horizontal page overflow')
+    if(javaScriptEnabled&&width===390){
+      for(const mode of [{media:'print'},{media:'screen',reducedMotion:'reduce'}]){
+        await page.emulateMedia(mode)
+        for(const lab of await labs.all()){
+          await lab.locator('.fallback').waitFor({state:'visible'})
+          await lab.locator('.stage').waitFor({state:'hidden'})
+        }
+      }
+      console.log('Print and reduced-motion explanations checked')
+    }
     assert.deepEqual(errors,[],'Unexpected page error')
     await page.close()
     console.log(width,colorScheme,javaScriptEnabled?'interactive':'static',report.components.length,'lessons checked')

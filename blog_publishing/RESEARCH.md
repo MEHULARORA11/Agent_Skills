@@ -2,6 +2,10 @@
 
 Reviewed 23 December 2026. The sources below were opened for the indicated sections. Primary documentation describes capabilities, research describes particular study settings and design essays supply ideas to test. The publishing rules are design decisions for this project. Platform behaviour and permissions need a fresh check at release.
 
+## What changes after reading the full LLM article?
+
+The installed [detailed study](skills/publish-learning/references/llm-study.md) covers every section, numerical disclosures and observed state changes. It compares the [reference](https://blogs.rachittaneja.in/blog/inside-an-llm-how-a-question-becomes-an-answer) with other teaching designs and links the primary evidence. It led to a standalone manuscript pass, a private plan tied to exact paragraphs, explicit state continuity, an authoring adapter for visual comparisons and screenshots of decisive states. The original [collision example](skills/publish-learning/assets/collision/manuscript.md) demonstrates these changes in another subject.
+
 ## What makes the lesson worth interacting with?
 
 The installed [interaction studies](skills/publish-learning/references/interactive-studies.md) cover seven reference articles, research on prediction, implementation patterns and two original applications. Use them alongside the [component selection guide](skills/publish-learning/references/interactions.md) before outlining.
@@ -36,7 +40,7 @@ The GitHub connector must support the required read and write operations. The [G
 
 ## Acceptance before going live
 
-1. In the target repository verify the renderer, actual C-07 to C-11 implementations, schema, export checks, canonical origin, production branch, repository visibility and connector permissions. Use the deployment configured by the owner.
+1. In the target repository verify the renderer, actual implementations of the selected components, schema, export checks, canonical origin, production branch, repository visibility and connector permissions. Use the deployment configured by the owner.
 2. In a disposable staging environment run a synthetic conversation containing an early mistake, later correction and private sentinel. Review the article, MDX, sidecars, deployment artefacts and logs. The correction must survive. The sentinel must disappear. A draft request must cause no remote mutation.
 3. Check the actual controls at small and large viewports with keys, touch, reduced motion and failed scripts. Independently solve each worked case and a new one using only the static output. Verify the two full feed items and keyboard recovery.
 4. Rehearse a changed branch, denied push, rejected build and lost acknowledgement. Confirm preserved unrelated changes and exactly one commit on success. Verify the canonical URL and deployment identity, then rehearse rollback. Local fixtures provide partial coverage only.

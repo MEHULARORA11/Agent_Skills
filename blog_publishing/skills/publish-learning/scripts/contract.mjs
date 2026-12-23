@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 
 export const segment = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
-export const tiers = {ScenarioLab:2, ParameterExplorer:2, KnowledgeCheck:1, CodeStepper:1, ScrollStory:1, AnimatedDiagram:1}
+export const tiers = {Compare:1, ScenarioLab:2, ParameterExplorer:2, KnowledgeCheck:1, CodeStepper:1, ScrollStory:1, AnimatedDiagram:1}
 export function plain(v, label, max=500, min=1) {
   assert(typeof v==='string' && v.trim()===v && !/[\x00-\x1f<>]/.test(v) &&
     [...v].length>=min && [...v].length<=max, 'Expected plain text for '+label)
@@ -15,7 +15,7 @@ export const attr = x => x.replaceAll('&','&amp;').replaceAll('"','&quot;')
 export const literal = x => x.replace(/[\\\x60*_{}\[\]#|~<>]/g,'\\$&').replace(/&/g,'&amp;')
 const intro = 'schemaVersion source '
 export function validateData(kind,d) {
-  assert(Object.hasOwn(tiers,kind),'Unsupported lesson type')
+  assert(Object.hasOwn(tiers,kind)&&kind!=='Compare','Unsupported data lesson type')
   assert.equal(d.schemaVersion,1,'Unsupported data format')
   plain(d.source,'source')
   assert(/\bsynthetic\b|\b\d{4}-\d\d-\d\d\b/i.test(d.source),'Date the data source or declare synthetic')

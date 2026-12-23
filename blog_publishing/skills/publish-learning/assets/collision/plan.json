@@ -1,0 +1,90 @@
+{
+  "meta": {
+    "id": "missed-wall", "slug": "when-an-extra-check-misses-the-wall",
+    "title": "How did the dot get through the wall?",
+    "description": "Follow a single game tick and find out why three equal intervals can miss a collision that two would catch.",
+    "tags": ["technology"],
+    "learningObjective": "Distinguish testing a few positions from testing the whole path of a moving point.",
+    "estimatedExplorationMinutes": 3
+  },
+  "aiNote": "AI drafted this explanation, designed the diagrams and calculated the synthetic examples.",
+  "brief": {
+    "reader": "A game developer who can trace frame updates but has never debugged missed collisions.",
+    "question": "How can every check be correct while a crossing goes undetected?",
+    "misconception": "More frequent tests always retain every previous observation.",
+    "throughline": "A single dot travels from 0 to 12 past the same wall from 5 to 7.",
+    "transfer": "Reverse the trip and calculate first contact without taking more samples."
+  },
+  "experiments": [
+    {
+      "afterParagraph": "Pause halfway across. Where is the dot, and did the game check that position?",
+      "design": {
+        "prediction": "The middle frame should register a hit.",
+        "action": "Step forward once, then once more.",
+        "fixed": "The wall, track and check schedule stay in place.",
+        "before": "At 0 the start is recorded.",
+        "after": "At 6 the dot is in the wall and there is no check. At 12 the second check is clear.",
+        "encoding": "A ring marks the moving point. Ticks mark the only times the game looks.",
+        "reason": "Showing the unobserved position separates motion from measurement.",
+        "continuity": "Use the same wall in the next comparison. There is no shared input.",
+        "recovery": "Previous revisits the missing instant. Reset returns to 0.",
+        "mobile": "Keep the track horizontal and all three positions legible.",
+        "check": "Inspect each frame and both captions. Only the endpoints say checked."
+      },
+      "component": {
+        "kind": "AnimatedDiagram", "presentation": "inline", "id": "crossing", "title": "Watch one tick in slow motion",
+        "data": {"schemaVersion":1,"source":"synthetic","frames":[
+          {"label":"Start","image":"./assets/start.png","alt":"Point at 0, well before the wall at 5 to 7.","durationMs":1700},
+          {"label":"Halfway","image":"./assets/middle.png","alt":"Point at 6 inside the wall between the two checks.","durationMs":2200},
+          {"label":"End","image":"./assets/end.png","alt":"Point at 12 beyond the wall. Both checked endpoints are clear.","durationMs":1700}
+        ]},
+        "notes":["The first check records 0 and finds no wall.","At 6 the dot is inside the wall. The game makes no check here.","The second check records 12 and finds no wall."],
+        "explain": "Both checks miss the crossing because the game never tests a position inside the wall."
+      }
+    },
+    {
+      "afterParagraph": "Compare the two schedules. Find the middle check from the first schedule in the second one.",
+      "design": {
+        "prediction": "Three equal intervals should keep the hit from two.",
+        "action": "Alternate between schedules and inspect them side by side.",
+        "fixed": "Travel distance, wall edges and drawing scale.",
+        "before": "The point at 6 is inside the wall.",
+        "after": "The two nearest points at 4 and 8 straddle it.",
+        "encoding": "Diamonds mark checked positions. A ring identifies a hit and a striped band locates the wall.",
+        "reason": "Equal subdivision replaces the midpoint.",
+        "continuity": "Repeat the exact positions from the first scene and change only the checks.",
+        "recovery": "Return to the first label to recover the hit.",
+        "mobile": "Offer the full-width single view for each schedule. Preserve the conclusion in text.",
+        "check": "Count three marks then four. The position at 6 must disappear."
+      },
+      "component": {
+        "kind":"Compare","id":"schedules","title":"Where does the game look?",
+        "before":{"label":"Two intervals","image":"./assets/two.png","alt":"Checks at 0, 6 and 12. The one at 6 hits the wall.","caption":"The middle check falls inside the wall."},
+        "after":{"label":"Three intervals","image":"./assets/three.png","alt":"Checks at 0, 4, 8 and 12 all miss the wall.","caption":"The two interior checks fall on opposite sides of the wall."},
+        "explain":"The midpoint at 6 is replaced by checks at 4 and 8. The extra check loses the hit."
+      }
+    },
+    {
+      "afterParagraph":"Try four intervals, then five. Predict which check, if any, will land inside the wall.",
+      "design":{
+        "prediction":"Only even counts will find this wall.",
+        "action":"Advance from two intervals to seven.",
+        "fixed":"Same closed wall and twelve units of movement.",
+        "before":"Four intervals yield one hit.",
+        "after":"Five yield zero and seven yield two hits.",
+        "encoding":"Each slider stop is an integer subdivision count. The result counts observations inside the band.",
+        "reason":"Seven is the counterexample to a tempting parity rule.",
+        "continuity":"Start on the two intervals just compared, independently of the last selected view.",
+        "recovery":"Decrease, reset or revisit any case.",
+        "mobile":"Use one short unit and check tap targets.",
+        "check":"Enumerate 12 times k divided by n for every integer k from zero through n."
+      },
+      "component":{
+        "kind":"ParameterExplorer","presentation":"inline","id":"subdivide","title":"Change the number of intervals",
+        "data":{"schemaVersion":1,"source":"synthetic","inputLabel":"Subdivision","inputUnit":"intervals","outputLabel":"Hits inside wall","outputUnit":"per tick","initial":2,
+          "cases":[{"input":1,"output":0},{"input":2,"output":1},{"input":3,"output":0},{"input":4,"output":1},{"input":5,"output":0},{"input":6,"output":1},{"input":7,"output":2}]},
+        "explain":"The checks count as hits from position 5 through 7 inclusive. Seven intervals catch the dot twice, at 36 divided by 7 and 48 divided by 7."
+      }
+    }
+  ]
+}

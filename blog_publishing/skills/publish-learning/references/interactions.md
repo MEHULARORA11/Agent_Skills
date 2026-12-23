@@ -5,13 +5,14 @@ Before choosing JSX, write two states in plain language. What can the reader cha
 | Reader's question | Design and control | Static evidence |
 | --- | --- | --- |
 | Which condition changes the result at the same point? | ScenarioLab with scenario buttons and inspectable bars or lines. | One table on the same scale and one explanation per condition |
+| Which visual feature causes this difference? | Compare with an original pair at the same scale. Toggle each, then view both. | Two captioned figures with distinct alt text and the precise difference |
 | Where does this quantity change behaviour? | ParameterExplorer with a labelled case input or slider, increment, decrement and reset. Put adjacent observations on both sides of the boundary. | Every offered input and result with units, plus two interpreted cases |
 | What changed between two moments? | ScrollStory with an original stable scene and one change per step. Native scrolling should work equally well in reverse. | Ordered H3s, local stills, alternatives, captions and causal links |
 | Why does the order matter? | AnimatedDiagram for a finite temporal sequence. Let readers step, replay, pause and reset. | Numbered transitions, initial and final stills and the result in words |
 | Which statement changes the result? | CodeStepper with selectable lines, previous, next and reset. Commit actual trace states. | Complete inert listing, numbered ranges, states and explanations |
 | Which explanation survives a new example? | KnowledgeCheck with two to five credible choices. Explain each wrong model respectfully and support retry. | Exact question, choices, answer and reasoning for each choice |
 
-Aim for at least one substantive experiment in a mechanism explainer. A second component earns space by teaching a different skill, for example testing transfer with a changed assumption. Avoid quizzes that just repeat the last sentence. If the article has no meaningful decision, write a strong static piece. Never fabricate model behaviour to fill a quota.
+Aim for at least one substantive experiment in a mechanism explainer. A second component earns space by teaching a different skill, for example testing transfer with a changed assumption. Avoid quizzes that just repeat the last sentence. If no meaningful experiment survives review, reconsider the central example. If the topic still only supports prose, keep a private draft and explain the limitation. Never fabricate model behaviour to fill a quota.
 
 
 ## Plan the article as a sequence of decisions
@@ -46,7 +47,7 @@ Prefer the site's reviewed components with newly authored data. Pick the input, 
 
 For scroll, write a transition table privately. Each row needs a trigger, previous state, next state and meaning. Every step must make sense after a jump to its anchor, fast scroll, reverse scroll or rotation. Do not pin the page, drive narration from a timer, seize focus, change wheel speed or require progress to read the next paragraph. Stack on narrow screens. On a diagram preserve reference positions and distinguish changes with wording and shape.
 
-For data that actually calls for a chart, a comparison or a different registered model, consult C-12, C-13 or the matching live schema. The helper implements a deliberate subset. If the site has its own verified authoring and release path for that component, use the live validator, same evidence checks and one-bundle GitHub procedure. Never switch off a check merely to ship unsupported JSX.
+For data that actually calls for a chart, a comparison beyond a pair of stills or a different registered model, consult C-12, C-13 or the matching live schema. The helper implements a deliberate subset. If the site has its own verified authoring and release path for that component, use the live validator, same evidence checks and one-bundle GitHub procedure. Never switch off a check merely to ship unsupported JSX.
 
 For a genuinely new component, first try a finite trace or exact case table with the same learning outcome. If this loses the central insight, preserve a complete static draft and create a private implementation brief. Include typed props, validated fixture, state transitions, sketch of two distinct states, keyboard and single-tap operation, reset, no-motion presentation, deterministic static export, resource limits and failure tests. A separate authorised engineering change can add React code, tests and the registry entry. Never smuggle executable logic into prose, data or a publishing commit.
 
