@@ -1,0 +1,50 @@
+# Publish Learning
+
+Turn a learning conversation into an original interactive article for [Blog_Site](https://github.com/MEHULARORA11/Blog_Site). This repository contains the authoring skill, its tooling and an example. The website remains a separate project.
+
+**Publication status on 23 December 2026.** The target main branch at `24e718b` contains documentation. The skill can create and check private drafts now. Going live still requires the site's approved renderer, content validation, component registry, production branch access and configured hosting. Installing a skill cannot provide any of these permissions.
+
+## Install on your machine
+
+Use Node 22 or later, npm and Git. From this repository run one command.
+
+```sh
+node install.mjs both
+```
+
+Use `codex` or `claude` instead of `both` to install for only one client. The installer copies the skill to the personal skill directory, prepares the locked parsers with lifecycle scripts disabled and checks the included example. It refuses to overwrite an existing installation. It does not install the website or request a token. Open a new session if discovery has not refreshed. Use the same conversation in which you learned the topic.
+
+| Client | Personal location | What to type after learning |
+| --- | --- | --- |
+| Codex | `~/.agents/skills/publish-learning/` | `$publish-learning Write a blog about what we learned above.` |
+| Claude Code | `~/.claude/skills/publish-learning/` | `/publish-learning Write a blog about what we learned above.` |
+
+**These invocations request publication** to `MEHULARORA11/Blog_Site` on `main`. For a private preview, append **draft only, don't push**. This shortcut applies to one new article and only when invoked explicitly. The installer disables implicit invocation for both clients. Removing the installed skill directory disables it for that client. Keep the source repository for updates. Review changes and move the old installation aside before installing a new version.
+
+The assistant needs access to the learning conversation, public research, a private writable directory, Node, the trusted site source, its build tools and a GitHub connector or authenticated Git. A connector can have different permissions from local Git. The installer never changes account or branch rules. A draft remains private when essential history, evidence, permissions or the site build are missing.
+
+## What gets written
+
+Read the [sample article](examples/drafts/one-more-print/index.mdx) alongside its [input plan](examples/prints.json). The synthetic lesson asks why reducing an order from nine prints to eight saves a trip while reducing sixteen to fifteen does not. Its [observations](examples/drafts/one-more-print/data/bike-loads.json) drive an input experiment and the matching static table. A [different carrying capacity](examples/drafts/one-more-print/data/last-load.json) tests whether the reader can apply the idea.
+
+The agent can compose ParameterExplorer, KnowledgeCheck, CodeStepper, ScrollStory and AnimatedDiagram. The helper creates original article content and data for registered JSX components. The site implements their React or native controls. New executable component code belongs in a separate engineering review. The helper's conservative new-post profile covers the five patterns, ordinary Markdown and PNG figures. It does not implement every optional contract field, editing and retirement, SVG processing or a browser renderer.
+
+## Reproduce a draft and run the tests
+
+From the repository root, use a private output directory. Nothing here needs GitHub credentials.
+
+```sh
+npm ci --ignore-scripts --no-audit --no-fund --prefix skills/publish-learning/scripts
+node --test test/publisher.test.mjs
+out="$(mktemp -d)"
+node skills/publish-learning/scripts/lesson.mjs examples/prints.json "$out"
+node skills/publish-learning/scripts/check.mjs "$out/one-more-print"
+```
+
+A successful draft run prints the same digest for both commands, with the three article files and draft status. If the directory already exists, choose a new output directory. For a missing parser, re-run the locked npm install command above. For a denied write, keep the draft and inspect the connector permissions and branch policy.
+
+The tests use disposable local Git repositories, synthetic input and simulated build artefacts. They exercise the publication transaction without contacting GitHub. Run the [connected rehearsal](RESEARCH.md#acceptance-before-going-live) against the actual site before enabling live publication. Do not publish the example as an owner experience.
+
+## Read further
+
+[Skill instructions](skills/publish-learning/SKILL.md) · [Research and decisions](RESEARCH.md) · [Interaction guide](skills/publish-learning/references/interactions.md) · [Release procedure](skills/publish-learning/references/release.md)

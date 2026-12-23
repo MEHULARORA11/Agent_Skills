@@ -1,0 +1,7 @@
+interface:
+  display_name: "Publish Learning"
+  short_description: "Turn this chat into an interactive MDX article"
+  default_prompt: "Use $publish-learning to write a blog from this chat and publish it to Blog_Site."
+
+policy:
+  allow_implicit_invocation: false

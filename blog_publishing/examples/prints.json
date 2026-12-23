@@ -1,0 +1,109 @@
+{
+  "meta": {
+    "id": "one-more-print",
+    "slug": "one-more-print",
+    "title": "Why the ninth print needs another trip",
+    "description": "A bike courier can carry eight framed prints. Change the order size to see exactly when an extra print costs a whole trip.",
+    "tags": [
+      "ideas"
+    ],
+    "learningObjective": "Predict the smallest order change that will save a trip for any fixed carrying capacity.",
+    "estimatedExplorationMinutes": 2
+  },
+  "aiNote": "AI drafted this explainer and generated the interactive examples from a fictional lesson about packing.",
+  "parts": [
+    "Eight prints arrive at the gallery in one trip. Nine take two. Sixteen also take two.\n\nNow a customer wants to cut the delivery bill by removing one print. Which order should they change, the one for nine or the one for sixteen?\n\n## Count the spaces on the last bike\n\nImagine a courier carrying up to eight identical framed prints per trip. The shop sends full loads first and charges once per trip, even for a single frame. Ignore weight, distance and return journeys.\n\nStart with nine. Reduce the order by one, then try the same change from sixteen. Watch the trip count each time.",
+    {
+      "kind": "ParameterExplorer",
+      "id": "bike-loads",
+      "title": "How many trips will this order take?",
+      "data": {
+        "schemaVersion": 1,
+        "source": "synthetic — one courier with eight slots per load",
+        "inputLabel": "Order size",
+        "inputUnit": "prints",
+        "outputLabel": "Deliveries",
+        "outputUnit": "trips",
+        "initial": 9,
+        "cases": [
+          {
+            "input": 0,
+            "output": 0
+          },
+          {
+            "input": 1,
+            "output": 1
+          },
+          {
+            "input": 7,
+            "output": 1
+          },
+          {
+            "input": 8,
+            "output": 1
+          },
+          {
+            "input": 9,
+            "output": 2
+          },
+          {
+            "input": 10,
+            "output": 2
+          },
+          {
+            "input": 15,
+            "output": 2
+          },
+          {
+            "input": 16,
+            "output": 2
+          },
+          {
+            "input": 17,
+            "output": 3
+          },
+          {
+            "input": 24,
+            "output": 3
+          },
+          {
+            "input": 25,
+            "output": 4
+          }
+        ]
+      },
+      "explain": "At nine, the second trip carries just one print. Taking it out cancels that trip. At sixteen, both loads are full. Taking one out leaves seven on the second bike, which still has to go."
+    },
+    "## The remainder decides\n\nDivide the order size by eight. The whole part counts full loads. A remainder of one and a remainder of seven both call for exactly one more trip.\n\nYou can compute the same result by rounding the quotient up. Nine divided by eight is 1.125, so two trips. Sixteen divided by eight is already two. At zero prints the courier stays home.\n\nThe useful question is how many prints occupy the final load. That is how far the order must shrink to eliminate a trip. When every load is full, an entire load has to come out.\n\n## Try a smaller carrier\n\nThe courier switches to a carrier with only six slots. Keep the same pricing rule.",
+    {
+      "kind": "KnowledgeCheck",
+      "id": "last-load",
+      "title": "Which reduction saves a trip?",
+      "data": {
+        "schemaVersion": 1,
+        "source": "synthetic",
+        "question": "With fourteen prints and six slots, what is the smallest number of prints to remove to save a trip?",
+        "options": [
+          {
+            "key": "one",
+            "label": "One print",
+            "rationale": "Thirteen prints still need a third trip for the last frame."
+          },
+          {
+            "key": "two",
+            "label": "Two prints",
+            "rationale": "Twelve prints fit exactly into two loads of six."
+          },
+          {
+            "key": "six",
+            "label": "Six prints",
+            "rationale": "Eight prints also take two trips, but removing six gives up four more prints than necessary."
+          }
+        ],
+        "answer": "two"
+      },
+      "explain": "Count two full loads first. Only the last two frames are keeping the third trip on the bill."
+    },
+    "The same calculation works in reverse. If you have paid for three six-slot trips and packed fourteen prints, four more can travel at the same delivery price. The fifth changes the bill.\n\nThe example counts trips. If a courier charges by distance or weight, the price can change even when the trip count stays still."
+  ]
+}

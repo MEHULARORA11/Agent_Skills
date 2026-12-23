@@ -1,0 +1,86 @@
+---
+id: one-more-print
+slug: one-more-print
+title: Why the ninth print needs another trip
+description: A bike courier can carry eight framed prints. Change the order size to see exactly when an extra print costs a whole trip.
+tags:
+  - ideas
+learningObjective: Predict the smallest order change that will save a trip for any fixed carrying capacity.
+estimatedExplorationMinutes: 2
+contractVersion: 1
+status: draft
+interactionTier: 2
+disclosures:
+  aiAssistance: substantive
+  aiNote: AI drafted this explainer and generated the interactive examples from a fictional lesson about packing.
+---
+
+Eight prints arrive at the gallery in one trip. Nine take two. Sixteen also take two.
+
+Now a customer wants to cut the delivery bill by removing one print. Which order should they change, the one for nine or the one for sixteen?
+
+## Count the spaces on the last bike
+
+Imagine a courier carrying up to eight identical framed prints per trip. The shop sends full loads first and charges once per trip, even for a single frame. Ignore weight, distance and return journeys.
+
+Start with nine. Reduce the order by one, then try the same change from sixteen. Watch the trip count each time.
+
+<ParameterExplorer id="bike-loads" title="How many trips will this order take?" model="lookup" data="./data/bike-loads.json">
+<StaticFallback>
+
+| Order size (prints) | Deliveries (trips) |
+| --- | --- |
+| 0 | 0 |
+| 1 | 1 |
+| 7 | 1 |
+| 8 | 1 |
+| 9 | 2 |
+| 10 | 2 |
+| 15 | 2 |
+| 16 | 2 |
+| 17 | 3 |
+| 24 | 3 |
+| 25 | 4 |
+
+At nine, the second trip carries just one print. Taking it out cancels that trip. At sixteen, both loads are full. Taking one out leaves seven on the second bike, which still has to go.
+
+</StaticFallback>
+</ParameterExplorer>
+
+## The remainder decides
+
+Divide the order size by eight. The whole part counts full loads. A remainder of one and a remainder of seven both call for exactly one more trip.
+
+You can compute the same result by rounding the quotient up. Nine divided by eight is 1.125, so two trips. Sixteen divided by eight is already two. At zero prints the courier stays home.
+
+The useful question is how many prints occupy the final load. That is how far the order must shrink to eliminate a trip. When every load is full, an entire load has to come out.
+
+## Try a smaller carrier
+
+The courier switches to a carrier with only six slots. Keep the same pricing rule.
+
+<KnowledgeCheck id="last-load" title="Which reduction saves a trip?" data="./data/last-load.json">
+<StaticFallback>
+
+With fourteen prints and six slots, what is the smallest number of prints to remove to save a trip?
+
+- One print
+- Two prints
+- Six prints
+
+Answer Two prints
+
+One print — Thirteen prints still need a third trip for the last frame.
+
+Two prints — Twelve prints fit exactly into two loads of six.
+
+Six prints — Eight prints also take two trips, but removing six gives up four more prints than necessary.
+
+Count two full loads first. Only the last two frames are keeping the third trip on the bill.
+
+</StaticFallback>
+</KnowledgeCheck>
+
+The same calculation works in reverse. If you have paid for three six-slot trips and packed fourteen prints, four more can travel at the same delivery price. The fifth changes the bill.
+
+The example counts trips. If a courier charges by distance or weight, the price can change even when the trip count stays still.

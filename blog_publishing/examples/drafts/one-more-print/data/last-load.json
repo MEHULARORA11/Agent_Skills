@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "source": "synthetic",
+  "question": "With fourteen prints and six slots, what is the smallest number of prints to remove to save a trip?",
+  "options": [
+    {
+      "key": "one",
+      "label": "One print",
+      "rationale": "Thirteen prints still need a third trip for the last frame."
+    },
+    {
+      "key": "two",
+      "label": "Two prints",
+      "rationale": "Twelve prints fit exactly into two loads of six."
+    },
+    {
+      "key": "six",
+      "label": "Six prints",
+      "rationale": "Eight prints also take two trips, but removing six gives up four more prints than necessary."
+    }
+  ],
+  "answer": "two"
+}
