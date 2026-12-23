@@ -40,6 +40,7 @@ export function overlay(root,bundle){
   assert(existsSync(join(root,'package.json')),'Site renderer not installed. Keep draft private.')
   const posts=postsIn(root)
   for(const entry of readdirSync(posts,{withFileTypes:true})){
+    if(entry.name==='.gitkeep'&&entry.isFile()&&lstatSync(join(posts,entry.name)).size===0)continue
     assert(entry.isDirectory()&&segment.test(entry.name),'Review unexpected post layout')
     const path=join(posts,entry.name,'index.mdx')
     assert(lstatSync(path).isFile(),'Expected ordinary post file')
@@ -65,7 +66,9 @@ export function overlay(root,bundle){
   assert.equal(result.head.status,'published')
   return result.report
 }
-export function verifyBuild(root,id,digest){
+export const verifyBuild=(root,id,digest)=>checkOutput(root,id,digest,false)
+export const verifyPreview=(root,id,digest)=>checkOutput(root,id,digest,true)
+function checkOutput(root,id,digest,preview){
   assert(segment.test(id),'Invalid ID')
   const {head,report}=inspect(join(root,'content','posts',id))
   assert(report.digest===digest&&head.status==='published','Article changed since preparation')
@@ -84,7 +87,7 @@ export function verifyBuild(root,id,digest){
     }
     if(file==='feed.json')assert(JSON.parse(txt).items.some(i=>i.url?.endsWith(route)&&i.content_html?.trim()),'Missing full JSON Feed item')
     if(file.startsWith('writing/'+head.slug+'/')){
-      assert(/<h1[\s>]/i.test(txt)&&!/<meta\b[^>]*\bnoindex\b/i.test(txt),'Invalid article output')
+      assert(/<h1[\s>]/i.test(txt)&&(preview||!/<meta\b[^>]*\bnoindex\b/i.test(txt)),'Invalid article output')
       if(head.interactionTier)assert(/static explanation/i.test(txt),'Missing static content in article')
     }
   }
@@ -132,12 +135,13 @@ function main([cmd,path,base,id,digest]){
     writeFileSync(join(where,'prepared.json'),JSON.stringify({base,id:report.id,digest:report.digest}),{flag:'wx'})
     return {root,base,...report}
   }
-  assert(['verify','send'].includes(cmd)&&segment.test(id)&&/^[0-9a-f]{64}$/.test(digest),'Expected verify or send, checkout, base SHA, ID and article digest')
+  assert(['preview','verify','send'].includes(cmd)&&segment.test(id)&&/^[0-9a-f]{64}$/.test(digest),'Expected preview, verify or send, checkout, base SHA, ID and article digest')
   const root=resolve(path)
   assert(basename(root)==='site'&&basename(dirname(root)).startsWith('publish-learning-'),'Use only a prepared checkout')
   assert.deepEqual(JSON.parse(readFileSync(join(dirname(root),'prepared.json'),'utf8')),{base,id,digest},'Preparation does not match')
   origin(root)
   current(root,base)
+  if(cmd==='preview')return verifyPreview(root,id,digest)
   if(cmd==='verify')return verifyBuild(root,id,digest)
   return sendSnapshot(root,base,id,digest)
 }

@@ -4,6 +4,8 @@ Reviewed 23 December 2026. The sources below were opened for the indicated secti
 
 ## What makes the lesson worth interacting with?
 
+The installed [interaction studies](skills/publish-learning/references/interactive-studies.md) cover seven reference articles, research on prediction, implementation patterns and two original applications. Use them alongside the [component selection guide](skills/publish-learning/references/interactions.md) before outlining.
+
 **Observed reference.** In the [article the owner supplied](https://blogs.rachittaneja.in/blog/wifi-works-but-one-site-fails), changing a simulated condition changed the displayed outcome while the surrounding explanation remained available. I tested a control in the browser. This is one observation about interaction design, with no data about reader retention. The transferable idea is to let a reader cause and interpret a change. The print-delivery example, writing, data and implementation here are independent.
 
 **Evidence.** [Schneiders, 2020](https://www.cogitatiopress.com/mediaandcommunication/article/viewFile/2507/1445) compared four formats with 381 participants. Recall benefits varied by comparison, and text performed best per unit of exposure time. A [2026 preprint on privacy-policy presentation](https://arxiv.org/abs/2603.04367) reported stronger engagement and perceived clarity for scrolling explanations with 454 participants. Comprehension was broadly similar across formats. These are different content domains and outcomes. Neither establishes a completion uplift for this publication. Use a short complete explanation first. Put a control at the point where the reader could reasonably predict the wrong result.

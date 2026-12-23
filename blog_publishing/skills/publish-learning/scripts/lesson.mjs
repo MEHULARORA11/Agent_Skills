@@ -15,7 +15,13 @@ function block(p,write,still) {
   const file='./data/'+id+'.json'
   write(file, JSON.stringify(d,null,2)+'\n')
   const parts=[]
-  if(kind==='ParameterExplorer'){
+  if(kind==='ScenarioLab'){
+    const row=items=>'| '+items.map(value=>literal(String(value))).join(' | ')+' |'
+    parts.push(literal(d.measure+' · '+d.source),
+      [row([d.condition,...d.labels]),row(Array(d.labels.length+1).fill('---')),
+        ...d.scenarios.map(c=>row([c.label,...c.values]))].join('\n'),
+      ...d.scenarios.map(c=>literal(c.label+' — '+c.note)))
+  } else if(kind==='ParameterExplorer'){
     parts.push('| '+literal(d.inputLabel+' ('+d.inputUnit+')')+' | '+literal(d.outputLabel+' ('+d.outputUnit+')')+' |\n| --- | --- |\n'+
       d.cases.map(c=>'| '+c.input+' | '+c.output+' |').join('\n'))
   } else if(kind==='KnowledgeCheck'){
@@ -41,7 +47,10 @@ function block(p,write,still) {
   }
   parts.push(literal(explain))
   const model=kind==='ParameterExplorer'?' model="lookup"':''
-  return '<'+kind+' id="'+id+'" title="'+attr(title)+'"'+model+' data="'+file+'">\n<StaticFallback>\n\n'+
+  const presentation=p.presentation??(kind==='ScenarioLab'?'inline':undefined)
+  if(presentation!==undefined)assert(presentation==='inline'&&kind!=='ScrollStory','Unsupported presentation')
+  const mode=presentation?' presentation="inline"':''
+  return '<'+kind+' id="'+id+'" title="'+attr(title)+'"'+model+mode+' data="'+file+'">\n<StaticFallback>\n\n'+
     parts.join('\n\n')+'\n\n</StaticFallback>\n</'+kind+'>'
 }
 

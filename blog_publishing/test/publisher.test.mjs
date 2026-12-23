@@ -7,7 +7,7 @@ import {tmpdir} from 'node:os'
 import {fileURLToPath} from 'node:url'
 import {inspect} from '../skills/publish-learning/scripts/check.mjs'
 import {compose} from '../skills/publish-learning/scripts/lesson.mjs'
-import {overlay,sendSnapshot,verifyBuild} from '../skills/publish-learning/scripts/release.mjs'
+import {overlay,sendSnapshot,verifyBuild,verifyPreview} from '../skills/publish-learning/scripts/release.mjs'
 
 const base=fileURLToPath(new URL('../',import.meta.url))
 const plan=JSON.parse(readFileSync(join(base,'examples/prints.json'),'utf8'))
@@ -179,4 +179,57 @@ test('repeatable skill instructions produce a checked article through the CLI',t
   const first=run('lesson','plan.json','drafts')
   assert.equal(first,run('check','drafts/'+input.meta.id))
   assert.equal(inspect(join(dir,'drafts',input.meta.id)).head.status,'draft')
+})
+
+function areaPlan(){
+  return JSON.parse(readFileSync(join(base,'skills/publish-learning/assets/area-plan.json'),'utf8'))
+}
+test('installed example compares image areas, exports both lessons and checks interpretation',t=>{
+  const plan=areaPlan(), dir=temp(t), root=compose(plan,dir,dir)
+  const {report}=inspect(root)
+  assert.deepEqual(report.components,['KnowledgeCheck','ScenarioLab'])
+  const lab=plan.parts[3].data
+  for(const [i,row] of lab.scenarios.entries())
+    assert.deepEqual(row.values,[12*8/2**i,8*8/2**i])
+  edit(root,'| 24 | 16 |','| 48 | 16 |')
+  assert.throws(()=>inspect(root),/Chart and table differ/)
+  edit(root,'| 48 | 16 |','| 24 | 16 |')
+  edit(root,'Only four rows remain','Only two rows remain')
+  assert.throws(()=>inspect(root),/Missing scenario explanation/)
+})
+test('chart and inline modes reject unsupported states and properties',t=>{
+  const dir=temp(t)
+  for(const mutate of [
+    d=>d.labels.reverse().fill('same'), d=>d.view='pie', d=>d.scenarios[0].values.pop(),
+    d=>d.scenarios[1].values[0]=-1, d=>d.scenarios[0].note='why',
+    d=>d.scenarios.forEach(s=>s.values=[1,2]), d=>d.run='x'
+  ]){
+    const p=areaPlan()
+    mutate(p.parts[3].data)
+    assert.throws(()=>compose(p,dir,dir),{code:'ERR_ASSERTION'})
+  }
+  const p=areaPlan()
+  p.parts[3].data.view='line'
+  const root=compose(p,dir,dir)
+  inspect(root)
+  edit(root,'presentation="inline"','presentation="buses"')
+  assert.throws(()=>inspect(root),/Unsupported presentation/)
+})
+test('allow only an empty .gitkeep beside articles',t=>{
+  const root=temp(t), file=join(root,'content/posts/.gitkeep')
+  writeFileSync(join(root,'package.json'),'{}')
+  mkdirSync(dirname(file),{recursive:true})
+  writeFileSync(file,'unexpected')
+  assert.throws(()=>overlay(root,fixture),/layout/)
+  writeFileSync(file,'')
+  assert.equal(overlay(root,fixture).id,id)
+})
+test('a valid private preview still cannot pass the public send gate',t=>{
+  const {site,sha,report}=repo(t)
+  output(site)
+  const path=join(site,'dist/writing',id,'index.html')
+  writeFileSync(path,'<meta name="robots" content="noindex">'+readFileSync(path,'utf8'))
+  assert.equal(verifyPreview(site,id,report.digest).digest,report.digest)
+  assert.throws(()=>sendSnapshot(site,sha,id,report.digest),/Invalid article output/)
+  assert.equal(git(site,'rev-parse','HEAD'),sha)
 })

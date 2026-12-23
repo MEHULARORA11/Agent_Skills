@@ -75,7 +75,16 @@ function parity(kind,d,f) {
   const nodes=flat(f), text=compact(textOf(f)), rows=d.frames??d.steps
   const contains=s=>assert(text.includes(compact(s)),'Missing static explanation detail for '+kind)
   const figs=nodes.filter(n=>n.name==='Figure').map(props)
-  if(kind==='ParameterExplorer'){
+  if(kind==='ScenarioLab'){
+    contains(d.measure)
+    contains(d.source)
+    const tables=nodes.filter(n=>n.type==='table')
+    assert.equal(tables.length,1,'One table required')
+    assert.deepEqual(tables[0].children.map(row=>row.children.map(textOf)),
+      [[d.condition,...d.labels],...d.scenarios.map(c=>[c.label,...c.values.map(String)])],'Chart and table differ')
+    const paragraphs=nodes.filter(n=>n.type==='paragraph').map(textOf)
+    for(const c of d.scenarios)assert(paragraphs.includes(c.label+' — '+c.note),'Missing scenario explanation')
+  }else if(kind==='ParameterExplorer'){
     const tables=nodes.filter(n=>n.type==='table')
     assert.equal(tables.length,1,'One table required')
     const cells=tables[0].children.map(row=>row.children.map(textOf))
@@ -149,7 +158,9 @@ export function inspect(folder) {
         assert.deepEqual(dimensions(read(pathFor('assets',p.src))),[p.width,p.height],'Wrong still dimensions')
       }else{
         assert(Object.hasOwn(tiers,k)&&parent.type==='root','Unsupported or nested component')
-        exact(p,k==='ParameterExplorer'?'id title data model':'id title data')
+        const inline=Object.hasOwn(p,'presentation')
+        if(inline||k==='ScenarioLab')assert(p.presentation==='inline'&&k!=='ScrollStory','Unsupported presentation')
+        exact(p,'id title data'+(k==='ParameterExplorer'?' model':'')+(inline?' presentation':''))
         if(k==='ParameterExplorer') assert.equal(p.model,'lookup','Expected lookup model')
         assert(okId(p.id)&&!ids.has(p.id),'Duplicate or invalid instance ID')
         ids.add(p.id); plain(p.title,'control title',120)

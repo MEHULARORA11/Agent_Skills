@@ -12,7 +12,21 @@ node "$SKILL/scripts/release.mjs" prepare "$PRIVATE/drafts/$ID" "$B"
 ```
 
 3. In ROOT follow the trusted site's lockfile, documented validation, static production build, portable export and preview instructions. Read project scripts first. Avoid exposing credentials to builds and never execute code from the chat. Inspect the exact diff and public output. Recompute numeric cases, use controls with keyboard and touch, check static parity with scripting disabled, Calm, print, archive and both complete feed entries. Verify draft exclusion. Correct failures in the private plan and prepare afresh. A site with only docs has no build.
-4. For the default Astro layout run the guard below. It checks for obvious missing outputs in dist. It cannot judge the content. Re-read the published files. Verify that only the reviewed bundle will be uploaded. If site scripts, rendering layout or review policy change, reconcile the adapter against the live contract first.
+4. For the Decrypted Next.js implementation, after reviewing scripts and installing the locked dependencies in the disposable site, run `npm run validate` and `npm run build`. Run the following local check, then serve with `npm start` in ROOT. This preview check accepts noindex. It has no write transport and cannot authorise a send.
+
+```sh
+node "$SKILL/scripts/release.mjs" preview "$ROOT" "$B" "$ID" "$DIGEST"
+```
+
+With that local server running on the same port used for the build, run this browser check from a separate shell. Replace 3000 if needed.
+
+```sh
+node "$SKILL/scripts/browser.mjs" "$ROOT" "$ID" "$DIGEST" 3000
+```
+
+The script uses the trusted site's installed Playwright and Chromium. It checks the served article bytes against dist, exercises the generated controls, inspects static explanations with JavaScript disabled and writes screenshots under the system temporary directory. Inspect them for legibility and causal clarity. A pass establishes the tested UI states only. Separately follow the editorial review, check calculations and inspect print and reduced motion. If the renderer has changed, reconcile its selectors and check the same results manually. Never submit captures, the private plan or test data.
+
+5. Use the approved production build for the pinned repository. Decrypted uses `npm run release` with owner-approved site identity and origin, review records for each warning tied to the current content hash, and any required previous release artifacts. Follow the actual build script. Do not manufacture reviews, approve on the owner's behalf, strip noindex or commit the environment. If approval or infrastructure is unavailable, preserve the draft and explain what the release still needs. Verify the public output below. Read the published files and confirm only the new bundle will be uploaded. If the rendering layout or review policy changes, reconcile the adapter first.
 
 ```sh
 node "$SKILL/scripts/release.mjs" verify "$ROOT" "$B" "$ID" "$DIGEST"

@@ -1,0 +1,47 @@
+{
+  "meta": {
+    "id": "image-area",
+    "slug": "why-half-size-is-a-quarter",
+    "title": "Why does half size leave a quarter of the pixels?",
+    "description": "Resize a tiny picture one side at a time and count the pixels that survive each change.",
+    "tags": ["design", "technology"],
+    "learningObjective": "Predict how scaling one or both dimensions changes the number of pixels.",
+    "estimatedExplorationMinutes": 2
+  },
+  "aiNote": "AI drafted this worked example and calculated the synthetic dimensions.",
+  "parts": [
+    "## The missing rows\n\nPicture a 12 by 8 grid of square pixels. Each of its eight rows holds twelve dots. A designer asks for a copy at half size. Is there room for 48 dots?",
+    {
+      "id": "resize",
+      "kind": "KnowledgeCheck",
+      "presentation": "inline",
+      "title": "Count before resizing",
+      "data": {
+        "schemaVersion": 1, "source": "synthetic",
+        "question": "How many pixels remain if both sides shrink by half?",
+        "options": [
+          {"key":"one","label":"48 pixels","rationale":"Six dots in each of the original eight rows would give 48. Check how many rows remain."},
+          {"key":"both","label":"24 pixels","rationale":"The new grid holds four rows of six. Each new pixel occupies one position in that grid."}
+        ],
+        "answer": "both"
+      },
+      "explain": "Halving the width removes half the columns. Halving the height then removes half of the remaining rows."
+    },
+    "## Change one side at a time\n\nSelect **Width only**, then **Both sides**. Follow the bar for the 12 by 8 image. The width stays at six on the second switch. What happens to the row count?",
+    {
+      "kind": "ScenarioLab", "id": "pixels", "title": "Compare two image sizes",
+      "data": {
+        "schemaVersion": 1, "source": "synthetic",
+        "view": "bars", "condition": "Which dimensions are halved?", "measure": "Pixel count",
+        "labels": ["12 by 8", "8 by 8"],
+        "scenarios": [
+          {"label":"Original","values":[96,64],"note":"Both grids have eight rows. Four extra columns add 32 pixels to the wider grid."},
+          {"label":"Width only","values":[48,32],"note":"Both grids still have eight rows, with half as many pixels in each row."},
+          {"label":"Both sides","values":[24,16],"note":"Only four rows remain. Each grid now holds one quarter of its original pixels."}
+        ]
+      },
+      "explain": "An image with six columns and eight rows holds 48 pixels. Four rows of those same six columns hold just 24."
+    },
+    "## Work backwards\n\nThe smaller picture has 16 pixels left. Select the original to check its starting area. Doubling each side restores four times as many pixels. This calculation counts grid positions. It tells us nothing about how many bytes a compressed file needs."
+  ]
+}

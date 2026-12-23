@@ -27,7 +27,13 @@ The assistant needs access to the learning conversation, public research, a priv
 
 Read the [sample article](examples/drafts/one-more-print/index.mdx) alongside its [input plan](examples/prints.json). The synthetic lesson asks why reducing an order from nine prints to eight saves a trip while reducing sixteen to fifteen does not. Its [observations](examples/drafts/one-more-print/data/bike-loads.json) drive an input experiment and the matching static table. A [different carrying capacity](examples/drafts/one-more-print/data/last-load.json) tests whether the reader can apply the idea.
 
-The agent can compose ParameterExplorer, KnowledgeCheck, CodeStepper, ScrollStory and AnimatedDiagram. The helper creates original article content and data for registered JSX components. The site implements their React or native controls. New executable component code belongs in a separate engineering review. The helper's conservative new-post profile covers the five patterns, ordinary Markdown and PNG figures. It does not implement every optional contract field, editing and retirement, SVG processing or a browser renderer.
+See the [seven article studies](skills/publish-learning/references/interactive-studies.md), [design workflow](skills/publish-learning/references/interactions.md) and [runnable image scaling plan](skills/publish-learning/assets/area-plan.json). The installed copy includes all three.
+
+The agent can compose ScenarioLab (switchable line or bar comparisons), ParameterExplorer, KnowledgeCheck, CodeStepper, ScrollStory and AnimatedDiagram. The helper creates original article content and data for registered JSX components. The site implements their React or native controls. New executable component code belongs in a separate engineering review. The helper's conservative new-post profile covers the five patterns, ordinary Markdown and PNG figures. It does not implement every optional contract field, editing and retirement, SVG processing or a browser renderer.
+
+## Test against the renderer
+
+[Rehearse in a disposable site copy](skills/publish-learning/references/bundle.md#rehearse-privately-when-a-trusted-site-checkout-exists) and follow the [browser checks](skills/publish-learning/references/release.md). The bundled Chromium script inspects all six supported lesson types using the site’s Playwright installation. Compare the private screenshots with the intended user action and the static result. A local preview does not authorize a public release.
 
 ## Reproduce a draft and run the tests
 
