@@ -71,4 +71,4 @@ console.log(overlay(process.env.ROOT, process.env.BUNDLE))
 JS
 ```
 
-Use the returned ID and digest. In ROOT run `npm run validate` and `npm run build`, serve with `npm start`, then use [the browser check](release.md) in a separate shell. This workflow never runs prepare, verify or send. Do not confuse the simulated status in the copy with a public post. Keep the original private bundle, close the server and discard the disposable copy after review.
+Use the returned ID and digest. In ROOT run `npm run validate` and `PORT=3271 npm run build`, serve with `PORT=3271 npm start` on a free port separate from the owner’s preview, then use [the browser check](release.md) in a separate shell. Use that same port for the browser check. Private rehearsals never run prepare, send, send-local or refresh. Do not confuse the simulated status in the copy with a public post. Keep the original private bundle, close the server and discard the disposable copy after review.

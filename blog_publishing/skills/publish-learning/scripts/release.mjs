@@ -1,24 +1,16 @@
 import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
-import {mkdtempSync,lstatSync,readFileSync,writeFileSync,mkdirSync,readdirSync,existsSync} from 'node:fs'
+import {realpathSync,mkdtempSync,lstatSync,readFileSync,writeFileSync,mkdirSync,readdirSync,existsSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join,resolve,dirname,basename} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import {inspect,splitDocument} from './check.mjs'
 import {segment} from './contract.mjs'
 
-const target='MEHULARORA11/Blog_Site.git'
-const urls=['https://github.com/'+target,'git@github.com:'+target]
-const ref='refs/heads/main'
+import {git,origin,urls,ref,refresh,preflight} from './local.mjs'
+import {checkLocalBuild,localPort,verifyRunning,discovery} from './visibility.mjs'
+
 const oid=s=>assert(/^[0-9a-f]{40}$/.test(s),'Expected full main commit SHA')
-function git(root,...args) {
-  return execFileSync('git',['-C',root,...args],{encoding:'utf8',maxBuffer:16*1024*1024}).trimEnd()
-}
-function origin(root){
-  const fetch=git(root,'remote','get-url','--all','origin')
-  assert(urls.includes(fetch)&&git(root,'remote','get-url','--push','--all','origin')===fetch,'Unexpected Git destination')
-  return fetch
-}
 function current(root,base){
   oid(base)
   assert.equal(git(root,'rev-parse','HEAD'),base,'Checkout no longer at base')
@@ -73,7 +65,9 @@ function checkOutput(root,id,digest,preview){
   const {head,report}=inspect(join(root,'content','posts',id))
   assert(report.digest===digest&&head.status==='published','Article changed since preparation')
   const route='/writing/'+head.slug+'/'
-  for(const file of ['writing/'+head.slug+'/index.html','writing/index.html','feed.xml','feed.json']){
+  const graphPath=join(root,'.generated/site.json')
+  const archive=existsSync(graphPath)?discovery(JSON.parse(readFileSync(graphPath,'utf8')),head).archive:'/writing/'
+  for(const file of ['writing/'+head.slug+'/index.html',archive.slice(1)+'index.html','feed.xml','feed.json']){
     const path=join(root,'dist',file)
     assert(lstatSync(path).isFile(),'Missing output '+file)
     const txt=readFileSync(path,'utf8')
@@ -105,7 +99,9 @@ function ensureExactTree(root,base,report,tree) {
 }
 export function sendSnapshot(root,base,id,digest) {
   current(root,base)
-  const report=verifyBuild(root,id,digest)
+  return pushChecked(root,base,id,verifyBuild(root,id,digest))
+}
+function pushChecked(root,base,id,report){
   assert(!git(root,'diff','--name-only',base,'--'),'Checkout contains changes to tracked files')
   const prefix='content/posts/'+id+'/'
   git(root,'add','--',...report.files.map(file=>prefix+file))
@@ -119,10 +115,11 @@ export function sendSnapshot(root,base,id,digest) {
   assert.equal(git(root,'ls-remote','--exit-code','origin',ref).split(/\s/)[0],sha,'Check remote state before any retry')
   return {status:'pushed',sha,slug:report.slug}
 }
-function main([cmd,path,base,id,digest]){
+async function main([cmd,path,base,id,digest,site,requestedPort]){
   assert(path&&base,'Read references/release.md for usage')
   oid(base)
   for(const key of ['GIT_DIR','GIT_WORK_TREE','GIT_INDEX_FILE','GIT_OBJECT_DIRECTORY','GIT_COMMON_DIR','GIT_NAMESPACE'])assert(!process.env[key],'Unset '+key)
+  if(cmd==='refresh')return refresh(resolve(path),base,id,digest)
   if(cmd==='prepare'){
     assert(id===undefined||id==='ssh','Optional transport is ssh')
     const where=mkdtempSync(join(tmpdir(),'publish-learning-'))
@@ -135,7 +132,7 @@ function main([cmd,path,base,id,digest]){
     writeFileSync(join(where,'prepared.json'),JSON.stringify({base,id:report.id,digest:report.digest}),{flag:'wx'})
     return {root,base,...report}
   }
-  assert(['preview','verify','send'].includes(cmd)&&segment.test(id)&&/^[0-9a-f]{64}$/.test(digest),'Expected preview, verify or send, checkout, base SHA, ID and article digest')
+  assert(['preview','verify','send','send-local'].includes(cmd)&&segment.test(id)&&/^[0-9a-f]{64}$/.test(digest),'Expected preview, verify, send or send-local, checkout, base SHA, ID and article digest')
   const root=resolve(path)
   assert(basename(root)==='site'&&basename(dirname(root)).startsWith('publish-learning-'),'Use only a prepared checkout')
   assert.deepEqual(JSON.parse(readFileSync(join(dirname(root),'prepared.json'),'utf8')),{base,id,digest},'Preparation does not match')
@@ -143,9 +140,27 @@ function main([cmd,path,base,id,digest]){
   current(root,base)
   if(cmd==='preview')return verifyPreview(root,id,digest)
   if(cmd==='verify')return verifyBuild(root,id,digest)
+  if(cmd==='send-local'){
+    assert(site,'Supply the actual Blog_Site working checkout for send-local')
+    const working=resolve(site), port=localPort(requestedPort)
+    assert(working!==root,'Do not serve the temporary publication checkout')
+    verifyPreview(root,id,digest)
+    const previewPort=new URL(JSON.parse(readFileSync(join(root,'.generated/site.json'),'utf8')).site.origin).port
+    assert(previewPort!==port,'Serve the disposable preview on a separate port')
+    await verifyRunning(root,checkLocalBuild(root,id,'dist',previewPort))
+    await preflight(working,base,port)
+    current(root,base)
+    const result=pushChecked(root,base,id,verifyPreview(root,id,digest))
+    console.log('GitHub commit verified',result.sha)
+    try{
+      return {...result,local:await refresh(working,result.sha,id,port)}
+    }catch(e){
+      throw Error('Already pushed '+result.sha+'. Retry refresh only. '+e.message)
+    }
+  }
   return sendSnapshot(root,base,id,digest)
 }
-if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
-  try{console.log(main(process.argv.slice(2)))}
+if(process.argv[1]&&import.meta.url===pathToFileURL(realpathSync(process.argv[1])).href){
+  try{console.log(await main(process.argv.slice(2)))}
   catch(e){console.error('Release stopped. '+e.message.split('\n')[0]);process.exitCode=1}
 }
